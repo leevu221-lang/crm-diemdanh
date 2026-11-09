@@ -39,7 +39,7 @@
     } catch (e) {}
   </script>
 
-  <link rel="stylesheet" href="style.css?v=20261007_v6_font110">
+  <link rel="stylesheet" href="style.css?v=20261109_v8_datetime">
 </head>
 <body>
   <div class="app-container">
@@ -260,7 +260,7 @@
         <div class="modal-body">
           <p>Bạn có chắc muốn xoá người này khỏi danh sách:</p>
           <p class="delete-store-highlight" id="delete-member-name">...</p>
-          <p class="text-muted small">Thao tác này sẽ xoá dòng tương ứng trên Google Sheet.</p>
+          <p class="text-muted small">Thao tác này sẽ xoá BOSS khỏi hệ thống Firebase Cloud Firestore.</p>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" id="btn-cancel-delete">Huỷ</button>
@@ -304,7 +304,7 @@
       </div>
     </div>
 
-    <!-- MODAL ĐĂNG NHẬP ADMIN (PASSWORD: 123456) -->
+    <!-- MODAL ĐĂNG NHẬP QUẢN TRỊ (ADMIN) -->
     <div class="modal-backdrop" id="admin-login-modal">
       <div class="modal-dialog modal-dialog-sm">
         <div class="modal-header">
@@ -316,7 +316,7 @@
             <p class="text-muted small mb-3">Tài khoản User không cần mật khẩu. Vui lòng nhập mật khẩu Admin để có toàn quyền thêm danh sách BOSS và khôi phục dữ liệu:</p>
             <div class="form-group mb-3">
               <label for="admin-password-input">Mật khẩu Admin <span class="required">*</span></label>
-              <input type="password" id="admin-password-input" class="form-control" placeholder="Nhập 123456..." required autocomplete="current-password">
+              <input type="password" id="admin-password-input" class="form-control" placeholder="Nhập mật khẩu quản trị..." required autocomplete="current-password">
             </div>
           </div>
           <div class="modal-footer">
@@ -485,8 +485,8 @@
   <!-- Firebase Cloud Firestore SDK (Realtime Cloud Database) -->
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
-  <script src="firebase-config.js?v=20261007_v5_noroom"></script>
-  <script src="sheet-config.js?v=20261007_v5_noroom"></script>
-  <script src="app.js?v=20261007_v5_noroom"></script>
+  <script src="firebase-config.js?v=20261109_v8_datetime"></script>
+  <script src="sheet-config.js?v=20261109_v8_datetime"></script>
+  <script src="app.js?v=20261109_v8_datetime"></script>
 </body>
 </html>

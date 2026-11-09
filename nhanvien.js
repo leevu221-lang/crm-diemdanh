@@ -14,13 +14,32 @@
 (function () {
   'use strict';
 
-  // Helper: Lấy thời gian hiện tại dạng HH:mm:ss
+  // Helper: Lấy thời gian hiện tại dạng HH:mm:ss || DD/MM/YYYY
+  function getTodayDateString(dateObj = new Date()) {
+    const dd = String(dateObj.getDate()).padStart(2, '0');
+    const mo = String(dateObj.getMonth() + 1).padStart(2, '0');
+    const yy = dateObj.getFullYear();
+    return `${dd}/${mo}/${yy}`;
+  }
+
   function getCurrentTimeString() {
     const now = new Date();
     const hh = String(now.getHours()).padStart(2, '0');
     const mm = String(now.getMinutes()).padStart(2, '0');
     const ss = String(now.getSeconds()).padStart(2, '0');
-    return `${hh}:${mm}:${ss}`;
+    return `${hh}:${mm}:${ss} || ${getTodayDateString(now)}`;
+  }
+
+  function formatDisplayCheckTime(rawTime) {
+    if (!rawTime) return '';
+    const str = String(rawTime).trim();
+    if (!str) return '';
+    if (str.includes('||')) return str;
+    if (str.includes(' - ')) return str.replace(' - ', ' || ');
+    if (/^\d{1,2}:\d{2}(:\d{2})?$/.test(str)) {
+      return `${str} || ${getTodayDateString()}`;
+    }
+    return str;
   }
 
   // ==========================================================================
@@ -473,8 +492,8 @@
     const timeTd = rowEl.querySelector('.col-time');
     if (timeTd) {
       const isChecked = item.isChecked;
-      const hasTime = isChecked && item.checkTime;
-      timeTd.innerHTML = `<span class="time-badge ${hasTime ? 'has-time' : 'no-time'}">${hasTime ? escapeHtml(item.checkTime) : '--:--:--'}</span>`;
+      const displayTime = isChecked && item.checkTime ? formatDisplayCheckTime(item.checkTime) : '';
+      timeTd.innerHTML = `<span class="time-badge ${displayTime ? 'has-time' : 'no-time'}">${displayTime ? escapeHtml(displayTime) : '--:--:--'}</span>`;
     }
   }
 
@@ -538,7 +557,7 @@
           </td>
           <td class="col-time">
             <span class="time-badge ${isChecked && item.checkTime ? 'has-time' : 'no-time'}">
-              ${isChecked && item.checkTime ? escapeHtml(item.checkTime) : '--:--:--'}
+              ${isChecked && item.checkTime ? escapeHtml(formatDisplayCheckTime(item.checkTime)) : '--:--:--'}
             </span>
           </td>
         </tr>

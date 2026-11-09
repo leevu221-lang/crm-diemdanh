@@ -502,11 +502,11 @@ body {
   padding: 6px 3px !important;
 }
 .col-time {
-  width: 96px;
-  min-width: 90px;
-  max-width: 104px;
+  width: 210px;
+  min-width: 195px;
+  max-width: 225px;
   text-align: center;
-  padding: 6px 3px !important;
+  padding: 6px 4px !important;
 }
 .col-delete {
   display: none !important;
@@ -697,14 +697,15 @@ body {
   align-items: center;
   justify-content: center;
   gap: 3px;
-  padding: 5px 6px;
+  padding: 5px 8px;
   border-radius: var(--radius-sm);
   font-family: 'SF Mono', Monaco, Consolas, 'JetBrains Mono', monospace;
   font-weight: 700;
-  font-size: 0.8125rem;
-  letter-spacing: 0.02em;
+  font-size: 0.78rem;
+  letter-spacing: 0.01em;
   width: 100%;
-  max-width: 94px;
+  max-width: 215px;
+  white-space: nowrap;
   box-sizing: border-box;
   transition: all 0.2s ease;
 }
@@ -1083,15 +1084,15 @@ body {
 
   .col-boss {
     width: auto !important;
-    min-width: 90px !important;
+    min-width: 78px !important;
     padding: 6px 3px !important;
     text-align: left !important;
   }
 
   .col-check {
-    width: 104px !important;
-    min-width: 100px !important;
-    max-width: 110px !important;
+    width: 96px !important;
+    min-width: 92px !important;
+    max-width: 102px !important;
     padding: 6px 2px !important;
     text-align: center !important;
   }
@@ -1105,17 +1106,19 @@ body {
   }
 
   .col-time {
-    width: 92px !important;
-    min-width: 86px !important;
-    max-width: 96px !important;
+    width: 158px !important;
+    min-width: 150px !important;
+    max-width: 168px !important;
     padding: 6px 2px !important;
     text-align: center !important;
   }
 
   .time-badge {
-    font-size: 0.74rem !important;
-    padding: 4px 2px !important;
-    max-width: 88px !important;
+    font-size: 0.68rem !important;
+    padding: 5px 4px !important;
+    max-width: 164px !important;
+    white-space: nowrap !important;
+    letter-spacing: -0.01em !important;
   }
 
   .col-delete {

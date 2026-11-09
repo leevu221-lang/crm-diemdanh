@@ -822,7 +822,10 @@ function formatTimeValue(val) {
     var hh = ('0' + val.getHours()).slice(-2);
     var mm = ('0' + val.getMinutes()).slice(-2);
     var ss = ('0' + val.getSeconds()).slice(-2);
-    return hh + ':' + mm + ':' + ss;
+    var dd = ('0' + val.getDate()).slice(-2);
+    var mo = ('0' + (val.getMonth() + 1)).slice(-2);
+    var yy = val.getFullYear();
+    return hh + ':' + mm + ':' + ss + ' || ' + dd + '/' + mo + '/' + yy;
   }
   var str = String(val).trim();
   if (str === 'undefined' || str === 'null') return '';
@@ -834,7 +837,10 @@ function getCurrentTimeString() {
   var hh = ('0' + now.getHours()).slice(-2);
   var mm = ('0' + now.getMinutes()).slice(-2);
   var ss = ('0' + now.getSeconds()).slice(-2);
-  return hh + ':' + mm + ':' + ss;
+  var dd = ('0' + now.getDate()).slice(-2);
+  var mo = ('0' + (now.getMonth() + 1)).slice(-2);
+  var yy = now.getFullYear();
+  return hh + ':' + mm + ':' + ss + ' || ' + dd + '/' + mo + '/' + yy;
 }
 
 function createJsonResponse(obj) {

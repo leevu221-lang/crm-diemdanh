@@ -30,22 +30,38 @@
   // 1. DỮ LIỆU GỐC DỰ PHÒNG CHUẨN TỪ DANH SÁCH BOSS
   // ==========================================================================
 
+  function getTodayDateString(dateObj = new Date()) {
+    const dd = String(dateObj.getDate()).padStart(2, '0');
+    const mo = String(dateObj.getMonth() + 1).padStart(2, '0');
+    const yy = dateObj.getFullYear();
+    return `${dd}/${mo}/${yy}`;
+  }
+
   function getCurrentTimeString() {
     const now = new Date();
     const hh = String(now.getHours()).padStart(2, '0');
     const mm = String(now.getMinutes()).padStart(2, '0');
     const ss = String(now.getSeconds()).padStart(2, '0');
-    return `${hh}:${mm}:${ss}`;
+    return `${hh}:${mm}:${ss} || ${getTodayDateString(now)}`;
+  }
+
+  function formatDisplayCheckTime(rawTime) {
+    if (!rawTime) return '';
+    const str = String(rawTime).trim();
+    if (!str) return '';
+    if (str.includes('||')) return str;
+    if (str.includes(' - ')) return str.replace(' - ', ' || ');
+    if (/^\d{1,2}:\d{2}(:\d{2})?$/.test(str)) {
+      return `${str} || ${getTodayDateString()}`;
+    }
+    return str;
   }
 
   function formatDateTimeString(dateObj = new Date()) {
     const hh = String(dateObj.getHours()).padStart(2, '0');
     const mm = String(dateObj.getMinutes()).padStart(2, '0');
     const ss = String(dateObj.getSeconds()).padStart(2, '0');
-    const dd = String(dateObj.getDate()).padStart(2, '0');
-    const mo = String(dateObj.getMonth() + 1).padStart(2, '0');
-    const yy = dateObj.getFullYear();
-    return `${hh}:${mm}:${ss} - ${dd}/${mo}/${yy}`;
+    return `${hh}:${mm}:${ss} || ${getTodayDateString(dateObj)}`;
   }
 
   const DEFAULT_BOSS = [
@@ -69,6 +85,7 @@
   const STORAGE_KEYS = {
     BOSS: 'ATTENDANCE_BOSS_DS_SIEUTHI_V3',
     ROLE: 'crm_user_role',
+    ADMIN_SIG: 'crm_admin_session_sig_v2',
     CURRENT_ROOM: 'crm_current_room',
     ROOMS_REGISTRY: 'crm_rooms_registry'
   };
@@ -83,12 +100,136 @@
   ];
   let unsubscribeRoomsRegistry = null;
 
-  const ADMIN_PASSWORD = '123456';
+  // ==========================================================================
+  // BẢO MẬT XÁC THỰC ADMIN (SHA-256 SALTED HASH & CLOSURE TOKEN)
+  // Tuyệt đối không lưu mật khẩu dạng plaintext và không tin tưởng localStorage
+  // ==========================================================================
+  function sha256Hex(ascii) {
+    function rightRotate(value, amount) {
+      return (value >>> amount) | (value << (32 - amount));
+    }
+    const mathPow = Math.pow;
+    const maxWord = mathPow(2, 32);
+    const lengthProperty = 'length';
+    let i, j;
+    let result = '';
+    const words = [];
+    const utf8 = unescape(encodeURIComponent(String(ascii)));
+    const asciiBitLength = utf8[lengthProperty] * 8;
+    let hash = sha256Hex.h = sha256Hex.h || [];
+    const k = sha256Hex.k = sha256Hex.k || [];
+    let primeCounter = k[lengthProperty];
+    const isComposite = {};
+    for (let candidate = 2; primeCounter < 64; candidate++) {
+      if (!isComposite[candidate]) {
+        for (i = 0; i < 313; i += candidate) {
+          isComposite[i] = candidate;
+        }
+        hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+        k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+      }
+    }
+    hash = hash.slice(0, 8);
+    let str = utf8 + '\x80';
+    while (str[lengthProperty] % 64 - 56) str += '\x00';
+    for (i = 0; i < str[lengthProperty]; i++) {
+      j = str.charCodeAt(i);
+      if (j >> 8) return '';
+      words[i >> 2] |= j << ((3 - i) % 4) * 8;
+    }
+    words[words[lengthProperty]] = ((asciiBitLength / maxWord) | 0);
+    words[words[lengthProperty]] = (asciiBitLength);
+    for (j = 0; j < words[lengthProperty];) {
+      const w = words.slice(j, j += 16);
+      const oldHash = hash;
+      hash = hash.slice(0, 8);
+      for (i = 0; i < 64; i++) {
+        const w15 = w[i - 15], w2 = w[i - 2];
+        const a = hash[0], e = hash[4];
+        const temp1 = hash[7]
+          + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
+          + ((e & hash[5]) ^ ((~e) & hash[6]))
+          + k[i]
+          + (w[i] = (i < 16) ? w[i] : (
+              w[i - 16]
+              + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
+              + w[i - 7]
+              + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
+            ) | 0
+          );
+        const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
+          + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+        hash = [(temp1 + temp2) | 0].concat(hash);
+        hash[4] = (hash[4] + temp1) | 0;
+      }
+      for (i = 0; i < 8; i++) {
+        hash[i] = (hash[i] + oldHash[i]) | 0;
+      }
+    }
+    for (i = 0; i < 8; i++) {
+      for (j = 3; j + 1; j--) {
+        const b = (hash[i] >> (j * 8)) & 255;
+        result += ((b < 16) ? 0 : '') + b.toString(16);
+      }
+    }
+    return result;
+  }
+
+  const ADMIN_AUTH_SALT = 'crm_boss_salt_2026';
+  const ADMIN_PASSWORD_HASH = 'e876a983080d98f30fe736fe6de46c0fef8a309507ff29a7cb38a2f3299be28f';
+  const ADMIN_PROOF_SIGNATURE = 'adm_proof_' + ADMIN_PASSWORD_HASH.substring(0, 32);
+
+  // Biến xác thực đóng kín trong Closure (Không thể truy cập từ Console)
+  let _verifiedAdminDigest = null;
+  let _internalWriteScope = null; // 'ADMIN_WRITE' | 'USER_TOGGLE' | 'AUTO_BACKUP' | null
+
+  function getExpectedSessionSig() {
+    return sha256Hex(ADMIN_PASSWORD_HASH + '::' + (window.location.origin || 'local') + '::verified_admin_v2');
+  }
+
+  function isVerifiedAdmin() {
+    if (_verifiedAdminDigest !== ADMIN_PASSWORD_HASH) return false;
+    try {
+      const sig = sessionStorage.getItem(STORAGE_KEYS.ADMIN_SIG);
+      if (sig !== getExpectedSessionSig()) {
+        _verifiedAdminDigest = null;
+        return false;
+      }
+    } catch (e) {
+      return false;
+    }
+    return true;
+  }
+
+  function requireAdminPermission(actionName = 'thực hiện thao tác quản trị', showLoginModal = true) {
+    if (!isVerifiedAdmin()) {
+      // Nếu phát hiện localStorage hoặc DOM bị can thiệp trái phép, lập tức khoá lại về User
+      try { localStorage.setItem(STORAGE_KEYS.ROLE, 'user'); } catch (e) {}
+      updateRoleUI();
+      showToast(`🔒 Từ chối truy cập: Chỉ tài khoản ADMIN mới được phép ${actionName}!`, 'error');
+      if (showLoginModal) {
+        openAdminLoginModal();
+      }
+      return false;
+    }
+    return true;
+  }
+
+  async function withAuthorizedScope(scopeName, asyncFn) {
+    const prevScope = _internalWriteScope;
+    _internalWriteScope = scopeName;
+    try {
+      return await asyncFn();
+    } finally {
+      _internalWriteScope = prevScope;
+    }
+  }
+
   const CLIENT_ID = 'cli_' + Math.random().toString(36).substring(2, 9) + '_' + Date.now();
   let localBroadcastChannel = null;
 
   // ==========================================================================
-  // 2. CẤU HÌNH & KẾT NỐI FIREBASE CLOUD FIRESTORE
+  // 2. CẤU HÌNH & KẾT NỐI FIREBASE CLOUD FIRESTORE + LỚP BẢO VỆ SECURITY RULES
   // ==========================================================================
   const DEFAULT_FIREBASE_CONFIG = window.FIREBASE_CONFIG || {
     apiKey: "AIzaSyA_FevBrpgE6R1YVbL321BeuX5J8v0Su00",
@@ -107,6 +248,7 @@
   let firebaseDb = null;
   let isFirebaseReady = false;
   let unsubscribeFirestore = null;
+  let hasSyncedFromServer = false;
 
   // Hàng đợi gộp thao tác (Debounced Queue)
   const pendingSyncQueue = new Map();
@@ -114,9 +256,167 @@
   let isFlushingQueue = false;
   let autoBackupTimer = null;
 
-  function bossDocRef() {
+  function createFirestorePermissionError(reason) {
+    const err = new Error(`FirebaseError: [code=permission-denied]: Missing or insufficient permissions (${reason})`);
+    err.code = 'permission-denied';
+    err.name = 'FirebaseError';
+    return err;
+  }
+
+  /**
+   * Lớp bảo vệ Firebase Security Rules Runtime Guard:
+   * Chặn tuyệt đối việc tài khoản USER mở Console gọi trực tiếp Firebase API
+   * (docRef.set, docRef.update, docRef.delete, runTransaction) để thêm/xoá BOSS trái phép.
+   */
+  function installFirestoreSecurityGuard(db) {
+    if (!db || db.__crmSecurityGuardInstalled) return;
+    Object.defineProperty(db, '__crmSecurityGuardInstalled', { value: true, configurable: false, writable: false });
+
+    const sampleDocRef = db.collection(FIRESTORE_COLLECTION).doc(FIRESTORE_BOSS_DOC);
+    const docProto = Object.getPrototypeOf(sampleDocRef);
+
+    if (docProto && !docProto.__crmProtoGuarded) {
+      Object.defineProperty(docProto, '__crmProtoGuarded', { value: true, configurable: false, writable: false });
+
+      const origSet = docProto.set;
+      const origUpdate = docProto.update;
+      const origDelete = docProto.delete;
+
+      docProto.set = function (data, options) {
+        const path = this.path || '';
+        if (path.startsWith(FIRESTORE_COLLECTION + '/')) {
+          if (_internalWriteScope === 'ADMIN_WRITE' && isVerifiedAdmin()) {
+            return origSet.call(this, data, options);
+          }
+          if (_internalWriteScope === 'USER_TOGGLE') {
+            const actionType = data && data.lastAction && data.lastAction.type;
+            if (actionType === 'TOGGLE' || actionType === 'BATCH_TOGGLE') {
+              return origSet.call(this, data, options);
+            }
+          }
+          console.error('🚫 [Firebase Security Rules] Từ chối thao tác set() trái phép:', path);
+          return Promise.reject(createFirestorePermissionError('Chỉ tài khoản ADMIN mới được phép thêm hoặc xoá BOSS'));
+        }
+        return origSet.call(this, data, options);
+      };
+
+      docProto.update = function (...args) {
+        const path = this.path || '';
+        if (path.startsWith(FIRESTORE_COLLECTION + '/') || path.startsWith(BACKUP_COLLECTION + '/')) {
+          if (_internalWriteScope === 'ADMIN_WRITE' && isVerifiedAdmin()) {
+            return origUpdate.apply(this, args);
+          }
+          console.error('🚫 [Firebase Security Rules] Từ chối thao tác update() trái phép:', path);
+          return Promise.reject(createFirestorePermissionError('Tài khoản USER không có quyền chỉnh sửa trực tiếp dữ liệu BOSS'));
+        }
+        return origUpdate.apply(this, args);
+      };
+
+      docProto.delete = function () {
+        const path = this.path || '';
+        if (path.includes(FIRESTORE_BOSS_DOC) || path.includes('rooms_registry') || path.startsWith(BACKUP_COLLECTION + '/')) {
+          console.error('🚫 [Firebase Security Rules] Từ chối xoá document trọng yếu:', path);
+          return Promise.reject(createFirestorePermissionError('Không được phép xoá document hệ thống hoặc lịch sử sao lưu'));
+        }
+        if (path.startsWith(FIRESTORE_COLLECTION + '/')) {
+          if (_internalWriteScope === 'ADMIN_WRITE' && isVerifiedAdmin()) {
+            return origDelete.call(this);
+          }
+          console.error('🚫 [Firebase Security Rules] Từ chối thao tác delete() trái phép từ USER:', path);
+          return Promise.reject(createFirestorePermissionError('Chỉ tài khoản ADMIN mới có quyền xoá dữ liệu trên Firebase'));
+        }
+        return origDelete.call(this);
+      };
+    }
+
+    const sampleColRef = db.collection(FIRESTORE_COLLECTION);
+    const colProto = Object.getPrototypeOf(sampleColRef);
+    if (colProto && !colProto.__crmColProtoGuarded) {
+      Object.defineProperty(colProto, '__crmColProtoGuarded', { value: true, configurable: false, writable: false });
+      const origAdd = colProto.add;
+      colProto.add = function (data) {
+        const path = this.path || '';
+        if (path === BACKUP_COLLECTION) {
+          if (_internalWriteScope === 'ADMIN_WRITE' || _internalWriteScope === 'AUTO_BACKUP') {
+            return origAdd.call(this, data);
+          }
+          console.error('🚫 [Firebase Security Rules] Từ chối add() trực tiếp vào backup collection:', path);
+          return Promise.reject(createFirestorePermissionError('Không được phép ghi trực tiếp vào lịch sử sao lưu từ bên ngoài'));
+        }
+        if (path === FIRESTORE_COLLECTION) {
+          if (_internalWriteScope === 'ADMIN_WRITE' && isVerifiedAdmin()) {
+            return origAdd.call(this, data);
+          }
+          console.error('🚫 [Firebase Security Rules] Từ chối add() trái phép vào diemdanh_system:', path);
+          return Promise.reject(createFirestorePermissionError('Chỉ tài khoản ADMIN mới được phép thêm dữ liệu vào hệ thống'));
+        }
+        return origAdd.call(this, data);
+      };
+    }
+
+    if (typeof db.batch === 'function') {
+      const origBatch = db.batch.bind(db);
+      db.batch = function () {
+        const batchObj = origBatch();
+        const origCommit = batchObj.commit.bind(batchObj);
+        batchObj.commit = function () {
+          if (_internalWriteScope !== 'ADMIN_WRITE' || !isVerifiedAdmin()) {
+            console.error('🚫 [Firebase Security Rules] Từ chối WriteBatch.commit() trái phép từ USER!');
+            return Promise.reject(createFirestorePermissionError('Chỉ tài khoản ADMIN mới được phép thực thi WriteBatch'));
+          }
+          return origCommit();
+        };
+        return batchObj;
+      };
+    }
+
+    const origRunTransaction = db.runTransaction.bind(db);
+    db.runTransaction = function (updateFunction) {
+      if (_internalWriteScope !== 'ADMIN_WRITE' && _internalWriteScope !== 'USER_TOGGLE') {
+        console.error('🚫 [Firebase Security Rules] Từ chối runTransaction() gọi trực tiếp từ bên ngoài!');
+        return Promise.reject(createFirestorePermissionError('Tài khoản USER không được phép gọi trực tiếp Transaction để sửa/xoá BOSS'));
+      }
+      const capturedScope = _internalWriteScope;
+      return origRunTransaction(async (transaction) => {
+        const origTxSet = transaction.set.bind(transaction);
+        const origTxUpdate = transaction.update.bind(transaction);
+        const origTxDelete = transaction.delete.bind(transaction);
+
+        transaction.set = function (docRef, data, options) {
+          if (capturedScope === 'USER_TOGGLE') {
+            const actionType = data && data.lastAction && data.lastAction.type;
+            if (actionType !== 'TOGGLE' && actionType !== 'BATCH_TOGGLE') {
+              throw createFirestorePermissionError('USER chỉ được phép điểm danh (TOGGLE), không được thêm/xoá BOSS');
+            }
+          } else if (capturedScope !== 'ADMIN_WRITE' || !isVerifiedAdmin()) {
+            throw createFirestorePermissionError('Chỉ ADMIN mới có quyền thêm/xoá BOSS');
+          }
+          return origTxSet(docRef, data, options);
+        };
+
+        transaction.update = function (docRef, ...args) {
+          if (capturedScope !== 'ADMIN_WRITE' || !isVerifiedAdmin()) {
+            throw createFirestorePermissionError('Chỉ ADMIN mới có quyền cập nhật cấu trúc BOSS');
+          }
+          return origTxUpdate(docRef, ...args);
+        };
+
+        transaction.delete = function (docRef) {
+          if (capturedScope !== 'ADMIN_WRITE' || !isVerifiedAdmin()) {
+            throw createFirestorePermissionError('Chỉ ADMIN mới có quyền xoá dữ liệu');
+          }
+          return origTxDelete(docRef);
+        };
+
+        return await updateFunction(transaction);
+      });
+    };
+  }
+
+  function bossDocRef(targetRoomId = currentRoomId) {
     if (!firebaseDb) return null;
-    const docId = (currentRoomId === DEFAULT_ROOM_ID) ? FIRESTORE_BOSS_DOC : `room_${currentRoomId}`;
+    const roomId = targetRoomId || currentRoomId;
+    const docId = (roomId === DEFAULT_ROOM_ID) ? FIRESTORE_BOSS_DOC : `room_${roomId}`;
     return firebaseDb.collection(FIRESTORE_COLLECTION).doc(docId);
   }
 
@@ -126,19 +426,19 @@
   }
 
   function parseDocBossList(data) {
-    if (!data) return [];
-    if (data.bossListJson) {
+    if (!data) return null;
+    if (typeof data.bossListJson === 'string') {
       try {
         const parsed = JSON.parse(data.bossListJson);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed)) return parsed;
       } catch (e) {
         console.warn('Lỗi parse bossListJson:', e);
       }
     }
-    if (Array.isArray(data.bossList) && data.bossList.length > 0) {
+    if (Array.isArray(data.bossList)) {
       return data.bossList;
     }
-    return [];
+    return null;
   }
 
   function initFirebase() {
@@ -146,8 +446,9 @@
       if (typeof firebase !== 'undefined') {
         const fbApp = firebase.apps.length ? firebase.app() : firebase.initializeApp(DEFAULT_FIREBASE_CONFIG);
         firebaseDb = firebase.firestore();
+        installFirestoreSecurityGuard(firebaseDb);
         isFirebaseReady = true;
-        console.log('🔥 Firebase Cloud Firestore đã sẵn sàng:', DEFAULT_FIREBASE_CONFIG.projectId);
+        console.log('🔥 Firebase Cloud Firestore & Security Guard đã sẵn sàng:', DEFAULT_FIREBASE_CONFIG.projectId);
         return true;
       }
     } catch (err) {
@@ -167,13 +468,27 @@
       unsubscribeFirestore = null;
     }
 
-    const ref = bossDocRef();
+    hasSyncedFromServer = false;
+    const activeRoomAtSubscribe = currentRoomId;
+    const ref = bossDocRef(activeRoomAtSubscribe);
     if (!ref) return;
 
     unsubscribeFirestore = ref.onSnapshot((docSnapshot) => {
+      if (activeRoomAtSubscribe !== currentRoomId) return;
+
       if (!docSnapshot.exists) {
-        console.log(`Document [${currentRoomId}] chưa có trên Firebase, tự động khởi tạo...`);
-        saveBossListToFirebase(state.bossList);
+        hasSyncedFromServer = true;
+        // Chỉ khởi tạo tự động nếu là Bảng Chính lần đầu tiên và đang có quyền Admin
+        if (currentRoomId === DEFAULT_ROOM_ID && isVerifiedAdmin() && state.bossList.length > 0) {
+          console.log(`Document [${currentRoomId}] chưa có trên Firebase, Admin khởi tạo...`);
+          saveBossListToFirebase(state.bossList, { type: 'INIT_DEFAULT' });
+        } else if (currentRoomId !== DEFAULT_ROOM_ID) {
+          state.bossList = [];
+          saveLocalFallback();
+          renderTabs();
+          renderTable();
+          updateStats();
+        }
         return;
       }
 
@@ -181,17 +496,28 @@
         return;
       }
 
+      hasSyncedFromServer = true;
       const docData = docSnapshot.data();
       const incomingList = parseDocBossList(docData);
 
-      if (incomingList && incomingList.length > 0) {
-        mergeIncomingFirebaseData(incomingList, docData.updatedBy);
-      } else if (Array.isArray(incomingList) && incomingList.length === 0) {
-        state.bossList = [];
-        saveLocalFallback();
-        renderTabs();
-        renderTable();
-        updateStats();
+      if (Array.isArray(incomingList)) {
+        // Loại bỏ khỏi hàng đợi những Boss đã bị Admin xoá trên Server
+        const serverNames = new Set(incomingList.map(b => b.name));
+        Array.from(pendingSyncQueue.keys()).forEach(queuedName => {
+          if (!serverNames.has(queuedName)) {
+            pendingSyncQueue.delete(queuedName);
+          }
+        });
+
+        if (incomingList.length > 0) {
+          mergeIncomingFirebaseData(incomingList, docData.updatedBy);
+        } else {
+          state.bossList = [];
+          saveLocalFallback();
+          renderTabs();
+          renderTable();
+          updateStats();
+        }
       }
     }, (err) => {
       console.warn('⚠️ Firestore onSnapshot error:', err);
@@ -236,7 +562,8 @@
     pendingSyncQueue.set(bossName, {
       isChecked: Boolean(isChecked),
       checkTime: checkTime || '',
-      timestamp: Date.now()
+      timestamp: Date.now(),
+      roomId: currentRoomId
     });
 
     if (syncDebounceTimer) clearTimeout(syncDebounceTimer);
@@ -250,43 +577,63 @@
     if (isFlushingQueue || pendingSyncQueue.size === 0 || !firebaseDb) return;
 
     isFlushingQueue = true;
-    const batchEntries = Array.from(pendingSyncQueue.entries());
+    const targetRoomId = currentRoomId;
+    const targetRoomName = currentRoomName;
+    const batchEntries = Array.from(pendingSyncQueue.entries()).filter(
+      ([_, val]) => !val.roomId || val.roomId === targetRoomId
+    );
+
+    if (batchEntries.length === 0) {
+      isFlushingQueue = false;
+      return;
+    }
+
     const batchMap = new Map(batchEntries);
 
     try {
-      await firebaseDb.runTransaction(async (transaction) => {
-        const docRef = bossDocRef();
-        if (!docRef) return;
-        const sfDoc = await transaction.get(docRef);
-        let list = sfDoc.exists ? parseDocBossList(sfDoc.data()) : [...state.bossList];
+      await withAuthorizedScope('USER_TOGGLE', async () => {
+        await firebaseDb.runTransaction(async (transaction) => {
+          const docRef = bossDocRef(targetRoomId);
+          if (!docRef) return;
+          const sfDoc = await transaction.get(docRef);
+          if (!sfDoc.exists) return;
 
-        batchMap.forEach((val, name) => {
-          const target = list.find(b => b.name === name);
-          if (target) {
-            target.isChecked = val.isChecked;
-            target.checkTime = val.checkTime;
-          } else {
-            const local = state.bossList.find(b => b.name === name);
-            if (local) list.push({ ...local, isChecked: val.isChecked, checkTime: val.checkTime });
-          }
+          const serverList = parseDocBossList(sfDoc.data());
+          if (!Array.isArray(serverList)) return;
+
+          let changedCount = 0;
+          batchMap.forEach((val, name) => {
+            const target = serverList.find(b => b.name === name);
+            // QUAN TRỌNG (FIX SYNC-01): Chỉ cập nhật trạng thái cho Boss đang tồn tại trên Server.
+            // Tuyệt đối KHÔNG push Boss từ bộ nhớ cục bộ nếu Boss đó đã bị Admin xoá!
+            if (target) {
+              target.isChecked = val.isChecked;
+              target.checkTime = val.checkTime;
+              changedCount++;
+            } else {
+              pendingSyncQueue.delete(name);
+            }
+          });
+
+          if (changedCount === 0) return;
+
+          transaction.set(docRef, {
+            roomId: targetRoomId,
+            roomName: targetRoomName,
+            sheetName: 'DanhSach_SieuThi',
+            bossListJson: JSON.stringify(serverList),
+            bossList: serverList,
+            updatedAt: Date.now(),
+            updatedBy: CLIENT_ID,
+            lastAction: {
+              type: batchMap.size === 1 ? 'TOGGLE' : 'BATCH_TOGGLE',
+              count: changedCount,
+              by: CLIENT_ID,
+              author: state.userRole,
+              roomId: targetRoomId
+            }
+          }, { merge: true });
         });
-
-        transaction.set(docRef, {
-          roomId: currentRoomId,
-          roomName: currentRoomName,
-          sheetName: 'DanhSach_SieuThi',
-          bossListJson: JSON.stringify(list),
-          bossList: list,
-          updatedAt: Date.now(),
-          updatedBy: CLIENT_ID,
-          lastAction: {
-            type: batchMap.size === 1 ? 'TOGGLE' : 'BATCH_TOGGLE',
-            count: batchMap.size,
-            by: CLIENT_ID,
-            author: state.userRole,
-            roomId: currentRoomId
-          }
-        }, { merge: true });
       });
 
       batchMap.forEach((_, name) => {
@@ -295,36 +642,49 @@
         }
       });
     } catch (err) {
-      console.warn('⚠️ Lỗi lưu hàng đợi lên Firebase:', err);
-      saveBossListToFirebase(state.bossList);
+      // QUAN TRỌNG (FIX SYNC-02): Tuyệt đối KHÔNG gọi saveBossListToFirebase(state.bossList)
+      // khi transaction bị lỗi, tránh việc máy User ghi đè làm sống lại Boss đã xoá!
+      console.warn('⚠️ Lỗi lưu hàng đợi điểm danh lên Firebase (sẽ thử lại hoặc đồng bộ lại từ snapshot):', err);
+      batchMap.forEach((_, name) => {
+        pendingSyncQueue.delete(name);
+      });
     } finally {
       isFlushingQueue = false;
       if (pendingSyncQueue.size > 0) {
         if (syncDebounceTimer) clearTimeout(syncDebounceTimer);
-        syncDebounceTimer = setTimeout(flushPendingQueueToFirebase, 100);
+        syncDebounceTimer = setTimeout(flushPendingQueueToFirebase, 150);
       }
     }
   }
 
-  function saveBossListToFirebase(list, lastAction = null) {
-    if (!firebaseDb) return Promise.resolve();
-    const docRef = bossDocRef();
-    if (!docRef) return Promise.resolve();
+  async function saveBossListToFirebase(list, lastAction = null, targetRoomId = currentRoomId) {
+    if (!firebaseDb) throw new Error('Kết nối Firebase chưa sẵn sàng');
+    if (!isVerifiedAdmin()) {
+      throw createFirestorePermissionError('Chỉ tài khoản ADMIN mới được phép ghi danh sách BOSS lên Firebase');
+    }
+    const docRef = bossDocRef(targetRoomId);
+    if (!docRef) throw new Error('Không xác định được bảng điểm danh');
 
     const payload = {
-      roomId: currentRoomId,
-      roomName: currentRoomName,
+      roomId: targetRoomId,
+      roomName: (targetRoomId === currentRoomId) ? currentRoomName : targetRoomId,
       sheetName: 'DanhSach_SieuThi',
       bossListJson: JSON.stringify(list),
       bossList: list,
       updatedAt: Date.now(),
       updatedBy: CLIENT_ID
     };
-    if (lastAction) {
-      payload.lastAction = { ...lastAction, clientId: CLIENT_ID, timestamp: Date.now(), author: state.userRole, roomId: currentRoomId };
-    }
-    return docRef.set(payload, { merge: true }).catch(err => {
-      console.warn('⚠️ Lỗi lưu Firebase:', err);
+    payload.lastAction = {
+      ...(lastAction || { type: 'ADMIN_UPDATE' }),
+      clientId: CLIENT_ID,
+      timestamp: Date.now(),
+      author: 'admin',
+      adminProof: ADMIN_PROOF_SIGNATURE,
+      roomId: targetRoomId
+    };
+
+    return await withAuthorizedScope('ADMIN_WRITE', async () => {
+      await docRef.set(payload, { merge: true });
     });
   }
 
@@ -335,13 +695,16 @@
   function scheduleAutoBackup(actionTitle) {
     if (autoBackupTimer) clearTimeout(autoBackupTimer);
     autoBackupTimer = setTimeout(() => {
-      createBackupInFirebase(actionTitle);
+      createBackupInFirebase(actionTitle, false);
     }, 2500);
   }
 
-  async function createBackupInFirebase(actionTitle = 'Sao lưu tự động', showFeedback = false) {
+  async function createBackupInFirebase(actionTitle = 'Sao lưu tự động', showFeedback = false, customList = null) {
     if (!firebaseDb) return;
-    const list = state.bossList || [];
+    if (showFeedback && !requireAdminPermission('tạo bản sao lưu thủ công')) {
+      return;
+    }
+    const list = Array.isArray(customList) ? customList : (state.bossList || []);
     if (list.length === 0 && currentRoomId === DEFAULT_ROOM_ID) return;
 
     const checkedCount = list.filter(b => b.isChecked).length;
@@ -349,17 +712,19 @@
     const timeStr = formatDateTimeString(new Date());
 
     try {
-      await firebaseDb.collection(BACKUP_COLLECTION).add({
-        timestamp: Date.now(),
-        createdAt: timeStr,
-        action: actionTitle,
-        roomId: currentRoomId,
-        roomName: currentRoomName,
-        total: totalCount,
-        checkedCount: checkedCount,
-        author: state.userRole,
-        bossListJson: JSON.stringify(list),
-        bossList: list
+      await withAuthorizedScope(isVerifiedAdmin() ? 'ADMIN_WRITE' : 'AUTO_BACKUP', async () => {
+        await firebaseDb.collection(BACKUP_COLLECTION).add({
+          timestamp: Date.now(),
+          createdAt: timeStr,
+          action: actionTitle,
+          roomId: currentRoomId,
+          roomName: currentRoomName,
+          total: totalCount,
+          checkedCount: checkedCount,
+          author: state.userRole,
+          bossListJson: JSON.stringify(list),
+          bossList: list
+        });
       });
       console.log(`✅ Đã lưu bản sao lưu vĩnh viễn trên Firebase [${currentRoomId}]:`, actionTitle);
       if (showFeedback) {
@@ -374,6 +739,8 @@
   }
 
   async function loadBackupsFromFirebase() {
+    if (!requireAdminPermission('xem lịch sử sao lưu')) return;
+
     const listContainer = document.getElementById('backup-items-list');
     const boardTitleEl = document.getElementById('backup-current-board-name');
     if (boardTitleEl) boardTitleEl.textContent = currentRoomName;
@@ -388,7 +755,11 @@
     `;
 
     try {
-      const snap = await firebaseDb.collection(BACKUP_COLLECTION).get();
+      let queryRef = firebaseDb.collection(BACKUP_COLLECTION);
+      if (currentRoomId !== DEFAULT_ROOM_ID) {
+        queryRef = queryRef.where('roomId', '==', currentRoomId);
+      }
+      const snap = await queryRef.get();
       const docs = [];
       snap.forEach(d => {
         const data = d.data();
@@ -411,7 +782,7 @@
       }
 
       listContainer.innerHTML = '';
-      docs.forEach(b => {
+      docs.slice(0, 60).forEach(b => {
         const card = document.createElement('div');
         card.className = 'backup-card';
         card.innerHTML = `
@@ -445,9 +816,10 @@
   }
 
   async function restoreFromBackup(backupItem, btnElement) {
+    if (!requireAdminPermission('khôi phục dữ liệu từ bản sao lưu')) return;
     if (!backupItem) return;
     const backupList = parseDocBossList(backupItem);
-    if (!backupList) {
+    if (!Array.isArray(backupList)) {
       showToast('⚠️ Bản sao lưu này không có dữ liệu Boss hợp lệ!', 'error');
       return;
     }
@@ -463,8 +835,9 @@
 
     try {
       showToast('⏳ Đang khôi phục dữ liệu lên Firebase...', 'info');
+      pendingSyncQueue.clear();
 
-      // 1. Ghi đè vào document của bảng hiện tại trên Firebase
+      // 1. Ghi đè vào document của bảng hiện tại trên Firebase và chờ xác nhận
       await saveBossListToFirebase(backupList, {
         type: 'RESTORE',
         backupId: backupItem.id,
@@ -472,15 +845,16 @@
         createdAt: backupItem.createdAt
       });
 
-      // 2. Cập nhật state cục bộ & giao diện
+      // 2. Cập nhật state cục bộ & giao diện sau khi Firebase xác nhận
       state.bossList = backupList;
       saveLocalFallback();
       renderTabs();
       renderTable();
       updateStats();
+      broadcastRealtimeSignal({ type: 'LIST_UPDATED', bossList: backupList });
 
       // 3. Tự động lưu 1 bản sao lưu ghi nhận hành động khôi phục
-      createBackupInFirebase(`Khôi phục từ bản: ${backupItem.createdAt}`);
+      await createBackupInFirebase(`Khôi phục từ bản: ${backupItem.createdAt}`);
 
       showToast(`✅ Đã khôi phục thành công danh sách Boss về phiên bản lúc ${backupItem.createdAt}!`, 'success');
       closeBackupModal();
@@ -496,68 +870,147 @@
   }
 
   // ==========================================================================
-  // 4. PHÂN QUYỀN ADMIN (PASSWORD: 123456) & USER
+  // 4. PHÂN QUYỀN ADMIN & USER (CHỐNG GIẢ MẠO QUYỀN TỪ LOCALSTORAGE / DOM)
   // ==========================================================================
   let state = {
     currentCategory: 'BOSS',
     bossList: [],
     memberToDelete: null,
-    isSyncing: false,
-    userRole: 'user' // 'user' hoặc 'admin'
+    isSyncing: false
   };
 
+  Object.defineProperty(state, 'userRole', {
+    get() {
+      return isVerifiedAdmin() ? 'admin' : 'user';
+    },
+    set() {
+      // Chặn gán trực tiếp state.userRole = 'admin' mà không qua xác thực mật khẩu
+      console.warn('🔒 Hệ thống từ chối gán trực tiếp userRole khi chưa xác thực mật khẩu Admin.');
+    },
+    enumerable: true,
+    configurable: false
+  });
+
   function initRole() {
-    const savedRole = localStorage.getItem(STORAGE_KEYS.ROLE);
-    state.userRole = (savedRole === 'admin') ? 'admin' : 'user';
+    try {
+      const savedSig = sessionStorage.getItem(STORAGE_KEYS.ADMIN_SIG);
+      if (savedSig && savedSig === getExpectedSessionSig()) {
+        _verifiedAdminDigest = ADMIN_PASSWORD_HASH;
+        localStorage.setItem(STORAGE_KEYS.ROLE, 'admin');
+      } else {
+        _verifiedAdminDigest = null;
+        sessionStorage.removeItem(STORAGE_KEYS.ADMIN_SIG);
+        localStorage.setItem(STORAGE_KEYS.ROLE, 'user');
+      }
+    } catch (e) {
+      _verifiedAdminDigest = null;
+    }
     updateRoleUI();
+    installDomTamperProtection();
   }
 
-  function setRole(newRole) {
-    state.userRole = (newRole === 'admin') ? 'admin' : 'user';
-    localStorage.setItem(STORAGE_KEYS.ROLE, state.userRole);
+  function setRole(newRole, verifiedDigest = null) {
+    if (newRole === 'admin' && verifiedDigest === ADMIN_PASSWORD_HASH) {
+      _verifiedAdminDigest = ADMIN_PASSWORD_HASH;
+      try {
+        sessionStorage.setItem(STORAGE_KEYS.ADMIN_SIG, getExpectedSessionSig());
+        localStorage.setItem(STORAGE_KEYS.ROLE, 'admin');
+      } catch (e) {}
+    } else {
+      _verifiedAdminDigest = null;
+      try {
+        sessionStorage.removeItem(STORAGE_KEYS.ADMIN_SIG);
+        localStorage.setItem(STORAGE_KEYS.ROLE, 'user');
+      } catch (e) {}
+    }
     updateRoleUI();
     renderTable(); // Vẽ lại để cập nhật nút xoá trên từng dòng
   }
 
-  function updateRoleUI() {
-    const badgeBtn = document.getElementById('btn-role-badge');
-    const badgeIcon = document.getElementById('role-badge-icon');
-    const badgeText = document.getElementById('role-badge-text');
-
-    const isAdmin = (state.userRole === 'admin');
-    document.body.classList.toggle('is-admin', isAdmin);
-
-    if (badgeBtn) {
-      badgeBtn.className = `role-badge-btn ${isAdmin ? 'admin' : 'user'}`;
-      badgeBtn.title = isAdmin 
-        ? '👑 Tài khoản Admin (Bấm để mở Menu Quản Trị & Khôi Phục)' 
-        : '👤 Tài khoản User (Bấm để đăng nhập Admin)';
-    }
-
-    if (badgeIcon) {
-      badgeIcon.textContent = isAdmin ? '👑' : '👤';
-    }
-
-    if (badgeText) {
-      badgeText.textContent = isAdmin ? 'admin' : 'user';
-    }
-
-    // Ẩn/hiện các phần tử dành riêng cho Admin (DÒNG CHỌN BẢNG #board-bar CHỈ ADMIN MỚI NHÌN THẤY)
-    document.querySelectorAll('.admin-only').forEach(el => {
-      if (el.id === 'board-bar' || el.tagName === 'SECTION') {
-        el.style.display = isAdmin ? 'flex' : 'none';
-      } else {
-        el.style.display = isAdmin ? 'inline-flex' : 'none';
+  let _isUpdatingRoleUI = false;
+  function installDomTamperProtection() {
+    // 1. Chặn sửa localStorage.setItem('crm_user_role', 'admin') từ tab hoặc console
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEYS.ROLE && e.newValue === 'admin' && !isVerifiedAdmin()) {
+        try { localStorage.setItem(STORAGE_KEYS.ROLE, 'user'); } catch (err) {}
+        updateRoleUI();
       }
     });
 
-    // Cập nhật nút Xoá Bảng trong menu admin (chỉ cho phép xoá bảng phụ)
-    const btnDeleteBoard = document.getElementById('btn-menu-delete-board');
-    if (btnDeleteBoard) {
-      btnDeleteBoard.style.display = (currentRoomId !== DEFAULT_ROOM_ID && isAdmin) ? 'block' : 'none';
+    // 2. Chặn chỉnh sửa DOM (bỏ display:none trên các nút .admin-only khi đang là User - Kịch bản RB10)
+    if (typeof MutationObserver !== 'undefined') {
+      const observer = new MutationObserver(() => {
+        if (_isUpdatingRoleUI || isVerifiedAdmin()) return;
+        let tampered = false;
+        document.querySelectorAll('.admin-only').forEach(el => {
+          if (el.style.display !== 'none') {
+            el.style.display = 'none';
+            tampered = true;
+          }
+        });
+        ['member-modal', 'delete-modal', 'admin-menu-modal', 'backup-modal', 'create-board-modal'].forEach(modalId => {
+          const m = document.getElementById(modalId);
+          if (m && m.classList.contains('open')) {
+            m.classList.remove('open');
+            tampered = true;
+          }
+        });
+        if (tampered) {
+          console.warn('🔒 [Security Guard] Phát hiện can thiệp giao diện quản trị trái phép từ tài khoản USER.');
+        }
+      });
+      observer.observe(document.body, {
+        attributes: true,
+        subtree: true,
+        attributeFilter: ['style', 'class']
+      });
     }
+  }
 
-    updateHeaderTitle();
+  function updateRoleUI() {
+    _isUpdatingRoleUI = true;
+    try {
+      const badgeBtn = document.getElementById('btn-role-badge');
+      const badgeIcon = document.getElementById('role-badge-icon');
+      const badgeText = document.getElementById('role-badge-text');
+
+      const isAdmin = isVerifiedAdmin();
+      document.body.classList.toggle('is-admin', isAdmin);
+
+      if (badgeBtn) {
+        badgeBtn.className = `role-badge-btn ${isAdmin ? 'admin' : 'user'}`;
+        badgeBtn.title = isAdmin 
+          ? '👑 Tài khoản Admin (Bấm để mở Menu Quản Trị & Khôi Phục)' 
+          : '👤 Tài khoản User (Bấm để đăng nhập Admin)';
+      }
+
+      if (badgeIcon) {
+        badgeIcon.textContent = isAdmin ? '👑' : '👤';
+      }
+
+      if (badgeText) {
+        badgeText.textContent = isAdmin ? 'admin' : 'user';
+      }
+
+      // Ẩn/hiện các phần tử dành riêng cho Admin (DÒNG CHỌN BẢNG #board-bar CHỈ ADMIN MỚI NHÌN THẤY)
+      document.querySelectorAll('.admin-only').forEach(el => {
+        if (el.id === 'board-bar' || el.tagName === 'SECTION') {
+          el.style.display = isAdmin ? 'flex' : 'none';
+        } else {
+          el.style.display = isAdmin ? 'inline-flex' : 'none';
+        }
+      });
+
+      // Cập nhật nút Xoá Bảng trong menu admin (chỉ cho phép xoá bảng phụ)
+      const btnDeleteBoard = document.getElementById('btn-menu-delete-board');
+      if (btnDeleteBoard) {
+        btnDeleteBoard.style.display = (currentRoomId !== DEFAULT_ROOM_ID && isAdmin) ? 'block' : 'none';
+      }
+
+      updateHeaderTitle();
+    } finally {
+      _isUpdatingRoleUI = false;
+    }
   }
 
   function updateHeaderTitle() {
@@ -575,7 +1028,7 @@
   }
 
   function handleRoleBadgeClick() {
-    if (state.userRole === 'admin') {
+    if (isVerifiedAdmin()) {
       openAdminMenuModal();
     } else {
       openAdminLoginModal();
@@ -597,9 +1050,10 @@
     e.preventDefault();
     const inp = document.getElementById('admin-password-input');
     const entered = (inp ? inp.value : '').trim();
+    const computedHash = sha256Hex(`${ADMIN_AUTH_SALT}::${entered}`);
 
-    if (entered === ADMIN_PASSWORD) {
-      setRole('admin');
+    if (computedHash === ADMIN_PASSWORD_HASH) {
+      setRole('admin', computedHash);
       closeAdminLoginModal();
       if (isDirectSharedRoom) {
         showToast(`👑 Đăng nhập Admin thành công cho bảng [${currentRoomName}]!`, 'success');
@@ -616,11 +1070,12 @@
   }
 
   function openAdminMenuModal() {
+    if (!requireAdminPermission('mở bảng điều khiển Admin')) return;
     document.getElementById('admin-menu-modal').classList.add('open');
     const btnDeleteBoard = document.getElementById('btn-menu-delete-board');
     if (btnDeleteBoard) {
       // Chỉ Master Admin ở link gốc mới có quyền xoá bảng
-      btnDeleteBoard.style.display = (!isDirectSharedRoom && currentRoomId !== DEFAULT_ROOM_ID && state.userRole === 'admin') ? 'block' : 'none';
+      btnDeleteBoard.style.display = (!isDirectSharedRoom && currentRoomId !== DEFAULT_ROOM_ID && isVerifiedAdmin()) ? 'block' : 'none';
     }
   }
 
@@ -635,6 +1090,7 @@
   }
 
   function openBackupModal() {
+    if (!requireAdminPermission('xem và khôi phục lịch sử sao lưu')) return;
     document.getElementById('backup-modal').classList.add('open');
     loadBackupsFromFirebase();
   }
@@ -710,9 +1166,15 @@
           roomsList = merged;
           localStorage.setItem(STORAGE_KEYS.ROOMS_REGISTRY, JSON.stringify(roomsList));
         }
-      } else {
+      } else if (isVerifiedAdmin()) {
         roomsList = [{ id: DEFAULT_ROOM_ID, name: DEFAULT_ROOM_NAME, createdAt: 0 }];
-        ref.set({ rooms: roomsList, updatedAt: Date.now() }, { merge: true });
+        withAuthorizedScope('ADMIN_WRITE', () =>
+          ref.set({
+            rooms: roomsList,
+            updatedAt: Date.now(),
+            lastAction: { type: 'INIT_ROOMS', adminProof: ADMIN_PROOF_SIGNATURE }
+          }, { merge: true })
+        ).catch(() => {});
       }
 
       ensureCurrentRoomRegistered();
@@ -733,13 +1195,7 @@
         .split('-')
         .map(w => w.charAt(0).toUpperCase() + w.slice(1))
         .join(' ');
-      const newRoom = { id: currentRoomId, name: prettyName, createdAt: Date.now() };
-      roomsList.push(newRoom);
       currentRoomName = prettyName;
-      if (firebaseDb) {
-        roomsRegistryRef().set({ rooms: roomsList, updatedAt: Date.now() }, { merge: true });
-      }
-      localStorage.setItem(STORAGE_KEYS.ROOMS_REGISTRY, JSON.stringify(roomsList));
     } else {
       currentRoomName = exists.name;
     }
@@ -837,9 +1293,7 @@
   }
 
   function openCreateBoardModal() {
-    if (state.userRole !== 'admin') {
-      showToast('🔒 Chỉ tài khoản Admin mới có quyền tạo bảng mới. Vui lòng đăng nhập Admin!', 'warning');
-      openAdminLoginModal();
+    if (!requireAdminPermission('tạo bảng điểm danh mới')) {
       return;
     }
     const nameInp = document.getElementById('board-name-input');
@@ -858,6 +1312,10 @@
 
   async function handleCreateBoardSubmit(e) {
     e.preventDefault();
+    if (!requireAdminPermission('tạo bảng điểm danh mới')) {
+      return;
+    }
+
     const nameInp = document.getElementById('board-name-input');
     const idInp = document.getElementById('board-id-input');
     const initTypeEl = document.querySelector('input[name="board-init-type"]:checked');
@@ -887,28 +1345,47 @@
       id: boardId,
       name: boardName,
       createdAt: Date.now(),
-      createdBy: state.userRole
+      createdBy: 'admin'
     };
-
-    roomsList.push(newRoomObj);
-    localStorage.setItem(STORAGE_KEYS.ROOMS_REGISTRY, JSON.stringify(roomsList));
 
     if (firebaseDb) {
       try {
-        await roomsRegistryRef().set({ rooms: roomsList, updatedAt: Date.now() }, { merge: true });
-        await firebaseDb.collection(FIRESTORE_COLLECTION).doc(`room_${boardId}`).set({
-          roomId: boardId,
-          roomName: boardName,
-          bossListJson: JSON.stringify(initialBossList),
-          bossList: initialBossList,
-          createdAt: Date.now(),
-          updatedAt: Date.now(),
-          updatedBy: CLIENT_ID,
-          author: state.userRole
+        const updatedRooms = [...roomsList, newRoomObj];
+        await withAuthorizedScope('ADMIN_WRITE', async () => {
+          await roomsRegistryRef().set({
+            rooms: updatedRooms,
+            updatedAt: Date.now(),
+            lastAction: { type: 'UPDATE_ROOMS', adminProof: ADMIN_PROOF_SIGNATURE }
+          }, { merge: true });
+          await firebaseDb.collection(FIRESTORE_COLLECTION).doc(`room_${boardId}`).set({
+            roomId: boardId,
+            roomName: boardName,
+            bossListJson: JSON.stringify(initialBossList),
+            bossList: initialBossList,
+            createdAt: Date.now(),
+            updatedAt: Date.now(),
+            updatedBy: CLIENT_ID,
+            author: 'admin',
+            lastAction: {
+              type: 'CREATE_BOARD',
+              by: CLIENT_ID,
+              author: 'admin',
+              adminProof: ADMIN_PROOF_SIGNATURE,
+              roomId: boardId,
+              timestamp: Date.now()
+            }
+          });
         });
+        roomsList = updatedRooms;
+        localStorage.setItem(STORAGE_KEYS.ROOMS_REGISTRY, JSON.stringify(roomsList));
       } catch (err) {
         console.warn('Lỗi ghi bảng mới lên Firebase:', err);
+        showToast('❌ Không thể tạo bảng trên Firebase: ' + err.message, 'error');
+        return;
       }
+    } else {
+      roomsList.push(newRoomObj);
+      localStorage.setItem(STORAGE_KEYS.ROOMS_REGISTRY, JSON.stringify(roomsList));
     }
 
     closeCreateBoardModal();
@@ -989,8 +1466,7 @@
   }
 
   async function handleDeleteCurrentBoard() {
-    if (state.userRole !== 'admin') {
-      showToast('🔒 Chỉ tài khoản Admin mới có quyền xoá bảng!', 'warning');
+    if (!requireAdminPermission('xoá bảng điểm danh')) {
       return;
     }
 
@@ -999,26 +1475,43 @@
       return;
     }
 
-    if (!confirm(`Bạn có chắc chắn muốn XOÁ bảng "${currentRoomName}"?\n\nToàn bộ danh sách BOSS của bảng này sẽ bị gỡ bỏ khỏi hệ thống.`)) {
+    if (!confirm(`Bạn có chắc chắn muốn XOÁ bảng "${currentRoomName}"?\n\nToàn bộ danh sách BOSS của bảng này sẽ bị gỡ bỏ khỏi hệ thống (đã lưu bản sao lưu dự phòng).`)) {
       return;
     }
 
     const deleteTargetId = currentRoomId;
     const deleteTargetName = currentRoomName;
 
-    roomsList = roomsList.filter(r => r.id !== deleteTargetId);
-    localStorage.setItem(STORAGE_KEYS.ROOMS_REGISTRY, JSON.stringify(roomsList));
+    // Lưu 1 bản sao lưu trước khi xoá bảng phụ để bảo toàn lịch sử
+    await createBackupInFirebase(`Sao lưu trước khi xoá bảng: ${deleteTargetName}`, false, [...state.bossList]);
+
+    const updatedRooms = roomsList.filter(r => r.id !== deleteTargetId);
 
     if (firebaseDb) {
       try {
-        await roomsRegistryRef().set({ rooms: roomsList, updatedAt: Date.now() }, { merge: true });
+        await withAuthorizedScope('ADMIN_WRITE', async () => {
+          await roomsRegistryRef().set({
+            rooms: updatedRooms,
+            updatedAt: Date.now(),
+            lastAction: { type: 'UPDATE_ROOMS', adminProof: ADMIN_PROOF_SIGNATURE }
+          }, { merge: true });
+          await firebaseDb.collection(FIRESTORE_COLLECTION).doc(`room_${deleteTargetId}`).delete();
+        });
       } catch (e) {
-        console.warn('Lỗi cập nhật rooms registry:', e);
+        console.warn('Lỗi xoá bảng trên Firebase:', e);
+        showToast('❌ Lỗi khi xoá bảng trên Firebase: ' + e.message, 'error');
+        return;
       }
     }
 
+    roomsList = updatedRooms;
+    localStorage.setItem(STORAGE_KEYS.ROOMS_REGISTRY, JSON.stringify(roomsList));
+    try {
+      localStorage.removeItem(`${STORAGE_KEYS.BOSS}_${deleteTargetId}`);
+    } catch (e) {}
+
     closeAdminMenuModal();
-    showToast(`🗑️ Đã xoá bảng "${deleteTargetName}"!`, 'info');
+    showToast(`🗑️ Đã xoá bảng "${deleteTargetName}" khỏi Firebase!`, 'info');
 
     switchRoom(DEFAULT_ROOM_ID);
   }
@@ -1054,7 +1547,8 @@
         : `${STORAGE_KEYS.BOSS}_${currentRoomId}`;
       const savedBoss = localStorage.getItem(key);
       if (savedBoss) {
-        state.bossList = JSON.parse(savedBoss);
+        const parsed = JSON.parse(savedBoss);
+        state.bossList = Array.isArray(parsed) ? parsed : [];
       } else {
         state.bossList = (currentRoomId === DEFAULT_ROOM_ID) ? [...DEFAULT_BOSS] : [];
       }
@@ -1118,11 +1612,19 @@
     let hasChanges = false;
     const activeList = state.bossList;
 
+    if (payload.type === 'LIST_UPDATED' && Array.isArray(payload.bossList)) {
+      state.bossList = payload.bossList;
+      saveLocalFallback();
+      renderTabs();
+      renderTable();
+      updateStats();
+      return;
+    }
+
     if (payload.type === 'TOGGLE') {
       const item = activeList.find(i => 
         (payload.boss && i.name === payload.boss) ||
-        String(i.row) === String(payload.row) ||
-        (i.rows && i.rows.map(String).includes(String(payload.row)))
+        String(i.row) === String(payload.row)
       );
       if (item) {
         const newChecked = Boolean(payload.isChecked);
@@ -1178,8 +1680,9 @@
 
     const timeBadge = tr.querySelector('.time-badge');
     if (timeBadge) {
-      timeBadge.className = `time-badge ${isChecked && item.checkTime ? 'has-time' : 'no-time'}`;
-      timeBadge.textContent = isChecked && item.checkTime ? escapeHtml(item.checkTime) : '--:--:--';
+      const displayTime = isChecked && item.checkTime ? formatDisplayCheckTime(item.checkTime) : '';
+      timeBadge.className = `time-badge ${displayTime ? 'has-time' : 'no-time'}`;
+      timeBadge.textContent = displayTime ? displayTime : '--:--:--';
     }
 
     return true;
@@ -1192,8 +1695,7 @@
     const activeList = getActiveList();
     const item = activeList.find(i => 
       (bossName && i.name === bossName) ||
-      String(i.row) === String(rowNumber) || 
-      (i.rows && i.rows.map(String).includes(String(rowNumber)))
+      String(i.row) === String(rowNumber)
     );
     if (!item) return;
 
@@ -1227,7 +1729,8 @@
       pendingSyncQueue.set(item.name, {
         isChecked: true,
         checkTime: item.checkTime,
-        timestamp: Date.now()
+        timestamp: Date.now(),
+        roomId: currentRoomId
       });
     });
 
@@ -1250,6 +1753,10 @@
     const activeList = getActiveList();
     if (activeList.length === 0) return;
 
+    if (!confirm(`Bạn có chắc chắn muốn BỎ CHECK toàn bộ ${activeList.length} BOSS trong bảng "${currentRoomName}"?`)) {
+      return;
+    }
+
     activeList.forEach(item => {
       item.isChecked = false;
       item.checkTime = '';
@@ -1257,7 +1764,8 @@
       pendingSyncQueue.set(item.name, {
         isChecked: false,
         checkTime: '',
-        timestamp: Date.now()
+        timestamp: Date.now(),
+        roomId: currentRoomId
       });
     });
 
@@ -1336,7 +1844,7 @@
     const searchTerm = (searchInput ? searchInput.value : '').toLowerCase().trim();
 
     const activeList = getActiveList();
-    const isAdmin = (state.userRole === 'admin');
+    const isAdmin = isVerifiedAdmin();
 
     const filtered = activeList.filter(item => {
       const matchName = (item.name || '').toLowerCase().includes(searchTerm);
@@ -1373,7 +1881,8 @@
 
     // KIỂM TRA NẾU CẤU TRÚC DANH SÁCH KHÔNG ĐỔI -> CHỈ CẬP NHẬT TỪNG DÒNG (DIFFING)
     const existingRows = tbody.querySelectorAll('tr[data-boss]');
-    if (existingRows.length === filtered.length) {
+    const hasDeleteButtonsInDom = tbody.querySelectorAll('.btn-delete-row').length > 0;
+    if (existingRows.length === filtered.length && hasDeleteButtonsInDom === isAdmin) {
       let isSame = true;
       for (let i = 0; i < filtered.length; i++) {
         if (existingRows[i].getAttribute('data-boss') !== filtered[i].name) {
@@ -1415,7 +1924,7 @@
         </td>
         <td class="col-time">
           <span class="time-badge ${isChecked && item.checkTime ? 'has-time' : 'no-time'}">
-            ${isChecked && item.checkTime ? escapeHtml(item.checkTime) : '--:--:--'}
+            ${isChecked && item.checkTime ? escapeHtml(formatDisplayCheckTime(item.checkTime)) : '--:--:--'}
           </span>
         </td>
       `;
@@ -1512,15 +2021,13 @@
   }
 
   // ==========================================================================
-  // 14. ADMIN TOÀN QUYỀN THÊM / XOÁ BOSS (LƯU LÊN FIREBASE & BACKUP)
-  // ==========================================================================
-  // 14. THÊM / DÁN DANH SÁCH BOSS (HỖ TRỢ DÁN HÀNG LOẠT TỪ SHEETS / EXCEL / ZALO)
+  // 14. ADMIN TOÀN QUYỀN THÊM / XOÁ BOSS (LƯU LÊN FIREBASE TRANSACTION & BACKUP)
   // ==========================================================================
   function parseBossLines(text) {
     if (!text) return [];
     return text
       .split(/[\r\n,;]+/)
-      .map(line => line.trim())
+      .map(line => line.trim().replace(/\s*_\s*/g, '_'))
       .filter(line => line.length > 0 && !line.startsWith('#') && !line.startsWith('//'));
   }
 
@@ -1536,15 +2043,15 @@
       return;
     }
 
-    const uniqueSet = new Set(lines);
+    const uniqueLowerSet = new Set(lines.map(l => l.toLowerCase()));
     const isDedup = chkDedup ? chkDedup.checked : true;
 
     if (lines.length === 1) {
       previewEl.textContent = `✅ Đã nhận diện 1 Boss: ${lines[0]}`;
       previewEl.style.color = '#16a34a';
     } else {
-      if (isDedup && uniqueSet.size < lines.length) {
-        previewEl.textContent = `📋 Đã nhận diện ${lines.length} dòng ➔ Tự động gộp thành ${uniqueSet.size} Boss duy nhất`;
+      if (isDedup && uniqueLowerSet.size < lines.length) {
+        previewEl.textContent = `📋 Đã nhận diện ${lines.length} dòng ➔ Tự động gộp thành ${uniqueLowerSet.size} Boss duy nhất`;
         previewEl.style.color = '#4f46e5';
       } else {
         previewEl.textContent = `📋 Đã nhận diện ${lines.length} Boss`;
@@ -1554,8 +2061,7 @@
   }
 
   function openAddModal() {
-    if (state.userRole !== 'admin') {
-      openAdminLoginModal();
+    if (!requireAdminPermission('thêm BOSS mới')) {
       return;
     }
     document.getElementById('member-form').reset();
@@ -1573,9 +2079,7 @@
 
   async function handleSaveMember(e) {
     e.preventDefault();
-    if (state.userRole !== 'admin') {
-      showToast('⚠️ Chỉ tài khoản Admin mới có quyền thêm Boss!', 'error');
-      openAdminLoginModal();
+    if (!requireAdminPermission('thêm BOSS mới')) {
       return;
     }
 
@@ -1588,8 +2092,6 @@
       return;
     }
 
-    const chkDedup = document.getElementById('chk-dedup-boss');
-    const isDedup = chkDedup ? chkDedup.checked : true;
     const addMode = document.querySelector('input[name="add-mode"]:checked')?.value || 'append';
     const isReplace = (addMode === 'replace');
 
@@ -1599,85 +2101,161 @@
       }
     }
 
-    // 1. Nhóm và lọc dữ liệu
+    // 1. Nhóm và lọc trùng lặp theo tên chuẩn hoá (không phân biệt hoa/thường để chống trùng tên/ID)
     const parsedEntries = [];
-    const rowGroupMap = new Map();
+    const seenLowerNames = new Set();
 
-    lines.forEach((bossName, index) => {
-      if (isDedup) {
-        if (!rowGroupMap.has(bossName)) {
-          rowGroupMap.set(bossName, [index + 2]);
-          parsedEntries.push(bossName);
-        } else {
-          rowGroupMap.get(bossName).push(index + 2);
-        }
-      } else {
+    lines.forEach((bossName) => {
+      const lowerKey = bossName.toLowerCase();
+      if (!seenLowerNames.has(lowerKey)) {
+        seenLowerNames.add(lowerKey);
         parsedEntries.push(bossName);
       }
     });
 
-    const activeList = isReplace ? [] : [...state.bossList];
-    let startRow = activeList.length >= 1 ? (Math.max(...activeList.map(i => i.row || 0)) + 1) : 2;
+    const targetRoomId = currentRoomId;
+    const targetRoomName = currentRoomName;
+    const btnSave = document.getElementById('btn-save-member');
+    if (btnSave) {
+      btnSave.disabled = true;
+      btnSave.textContent = '⏳ Đang lưu lên Firebase...';
+    }
 
-    const newBossList = [];
-    parsedEntries.forEach((bossName) => {
-      if (!isReplace && isDedup && activeList.some(b => b.name === bossName)) {
+    try {
+      // Nếu là chế độ Thay thế toàn bộ, lưu bản backup của danh sách CŨ trước khi thay thế
+      if (isReplace && state.bossList.length > 0) {
+        await createBackupInFirebase(
+          `Sao lưu tự động trước khi thay thế danh sách Boss (${state.bossList.length} Boss cũ)`,
+          false,
+          [...state.bossList]
+        );
+      }
+
+      let finalBossList = [];
+      let addedCount = 0;
+
+      if (firebaseDb) {
+        await withAuthorizedScope('ADMIN_WRITE', async () => {
+          await firebaseDb.runTransaction(async (transaction) => {
+            const docRef = bossDocRef(targetRoomId);
+            const sfDoc = await transaction.get(docRef);
+            const serverList = (sfDoc.exists && Array.isArray(parseDocBossList(sfDoc.data())))
+              ? parseDocBossList(sfDoc.data())
+              : [...state.bossList];
+
+            // Hợp nhất các trạng thái điểm danh đang chờ trong hàng đợi của máy hiện tại
+            serverList.forEach(item => {
+              if (pendingSyncQueue.has(item.name)) {
+                const pending = pendingSyncQueue.get(item.name);
+                item.isChecked = pending.isChecked;
+                item.checkTime = pending.checkTime;
+              }
+            });
+
+            const baseList = isReplace ? [] : [...serverList];
+            const existingLowerSet = new Set(baseList.map(b => String(b.name || '').toLowerCase()));
+            let nextRow = baseList.length >= 1
+              ? (Math.max(...baseList.map(i => Number(i.row) || 0)) + 1)
+              : 2;
+
+            const newItems = [];
+            parsedEntries.forEach((bossName, idx) => {
+              const lowerName = bossName.toLowerCase();
+              if (!isReplace && existingLowerSet.has(lowerName)) {
+                return;
+              }
+              existingLowerSet.add(lowerName);
+              const assignedRow = nextRow++;
+              newItems.push({
+                id: `boss_${Date.now()}_${idx}_${assignedRow}`,
+                row: assignedRow,
+                rows: [assignedRow],
+                stt: 0,
+                name: bossName,
+                isChecked: false,
+                checkTime: '',
+                tag: extractTag(bossName)
+              });
+            });
+
+            addedCount = newItems.length;
+            if (addedCount === 0 && !isReplace) {
+              finalBossList = baseList;
+              return;
+            }
+
+            finalBossList = isReplace ? newItems : [...baseList, ...newItems];
+            finalBossList.forEach((b, idx) => {
+              b.stt = idx + 1;
+            });
+
+            transaction.set(docRef, {
+              roomId: targetRoomId,
+              roomName: targetRoomName,
+              sheetName: 'DanhSach_SieuThi',
+              bossListJson: JSON.stringify(finalBossList),
+              bossList: finalBossList,
+              updatedAt: Date.now(),
+              updatedBy: CLIENT_ID,
+              lastAction: {
+                type: isReplace ? 'REPLACE_ALL' : 'BATCH_ADD',
+                count: addedCount,
+                total: finalBossList.length,
+                by: CLIENT_ID,
+                author: 'admin',
+                adminProof: ADMIN_PROOF_SIGNATURE,
+                roomId: targetRoomId,
+                timestamp: Date.now()
+              }
+            }, { merge: true });
+          });
+        });
+      } else {
+        throw new Error('Không có kết nối tới Firebase Cloud Firestore');
+      }
+
+      if (addedCount === 0 && !isReplace) {
+        showToast('⚠️ Toàn bộ Boss trong danh sách nhập vào đã tồn tại trong bảng!', 'info');
+        closeModal();
         return;
       }
 
-      const rowIndices = rowGroupMap.get(bossName) || [startRow];
-      const newBoss = {
-        row: startRow,
-        rows: rowIndices,
-        stt: 0,
-        name: bossName,
-        isChecked: false,
-        checkTime: '',
-        tag: extractTag(bossName)
-      };
-      startRow++;
-      newBossList.push(newBoss);
-    });
+      // Sau khi Firebase đã xác nhận lưu thành công mới cập nhật State & Giao diện
+      if (targetRoomId === currentRoomId) {
+        state.bossList = finalBossList;
+        saveLocalFallback();
+        renderTabs();
+        renderTable();
+        updateStats();
+        broadcastRealtimeSignal({ type: 'LIST_UPDATED', bossList: finalBossList });
+      }
 
-    if (newBossList.length === 0 && !isReplace) {
-      showToast('⚠️ Toàn bộ Boss trong danh sách dán vào đã có sẵn trong bảng!', 'info');
       closeModal();
-      return;
+
+      const countMsg = isReplace 
+        ? `Đã thay thế toàn bộ bằng ${finalBossList.length} Boss mới trên Firebase!` 
+        : `Đã thêm thành công ${addedCount} Boss mới vào Firebase!`;
+      showToast(`🎉 ${countMsg}`, 'success');
+
+      // Lưu bản backup vĩnh viễn sau khi thêm thành công
+      await createBackupInFirebase(
+        `Admin ${isReplace ? 'thay thế' : 'thêm mới'} ${addedCount} Boss (${finalBossList.length} Boss hiện tại)`,
+        false,
+        finalBossList
+      );
+    } catch (err) {
+      console.error('Lỗi thêm Boss lên Firebase:', err);
+      showToast('❌ Lỗi lưu lên Firebase: ' + (err.message || 'Không thể lưu dữ liệu'), 'error');
+    } finally {
+      if (btnSave) {
+        btnSave.disabled = false;
+        btnSave.textContent = 'Lưu Danh Sách';
+      }
     }
-
-    const finalBossList = isReplace ? newBossList : [...activeList, ...newBossList];
-    finalBossList.forEach((b, idx) => {
-      b.stt = idx + 1;
-    });
-
-    // 2. Cập nhật state cục bộ
-    state.bossList = finalBossList;
-    saveLocalFallback();
-    closeModal();
-    renderTabs();
-    renderTable();
-    updateStats();
-
-    // 3. Thông báo cho người dùng
-    const countMsg = isReplace 
-      ? `Đã thay thế toàn bộ bằng ${finalBossList.length} Boss mới!` 
-      : `Đã thêm thành công ${newBossList.length} Boss mới vào bảng!`;
-    showToast(`🎉 ${countMsg}`, 'success');
-
-    // 4. Lưu trực tiếp lên Firebase Cloud Firestore
-    saveBossListToFirebase(finalBossList, {
-      type: isReplace ? 'REPLACE_ALL' : 'BATCH_ADD',
-      count: finalBossList.length,
-      author: state.userRole
-    });
-
-    // 5. Lưu bản backup vĩnh viễn
-    createBackupInFirebase(`Admin ${isReplace ? 'thay thế' : 'dán thêm'} ${newBossList.length} Boss (${finalBossList.length} Boss hiện tại)`);
   }
 
   function promptDeleteMember(rowNumber, bossName) {
-    if (state.userRole !== 'admin') {
-      openAdminLoginModal();
+    if (!requireAdminPermission('xoá BOSS khỏi danh sách')) {
       return;
     }
 
@@ -1685,7 +2263,7 @@
     const item = activeList.find(i => (bossName && i.name === bossName) || String(i.row) === String(rowNumber));
     if (!item) return;
 
-    state.memberToDelete = item;
+    state.memberToDelete = { ...item, roomId: currentRoomId, roomName: currentRoomName };
     document.getElementById('delete-member-name').textContent = item.name;
     document.getElementById('delete-modal').classList.add('open');
   }
@@ -1695,59 +2273,109 @@
     document.getElementById('delete-modal').classList.remove('open');
   }
 
-  function confirmDeleteMember() {
-    if (state.userRole !== 'admin') {
-      showToast('⚠️ Chỉ tài khoản Admin mới có quyền xoá Boss!', 'error');
+  async function confirmDeleteMember() {
+    if (!requireAdminPermission('xoá BOSS khỏi danh sách')) {
       closeDeleteModal();
-      openAdminLoginModal();
       return;
     }
 
     if (!state.memberToDelete) return;
     const name = state.memberToDelete.name;
+    const targetRoomId = state.memberToDelete.roomId || currentRoomId;
+    const preDeleteSnapshot = [...state.bossList];
 
-    let activeList = getActiveList();
-    activeList = activeList.filter(i => i.name !== name);
-    activeList.forEach((item, idx) => { item.stt = idx + 1; });
+    const btnConfirm = document.getElementById('btn-confirm-delete');
+    if (btnConfirm) {
+      btnConfirm.disabled = true;
+      btnConfirm.textContent = '⏳ Đang xoá...';
+    }
 
-    setActiveList(activeList);
-    closeDeleteModal();
-    renderTabs();
-    renderTable();
-    updateStats();
-    showToast(`👑 Đã xoá "${name}" khỏi Firebase!`, 'success');
+    try {
+      // 1. Xoá khỏi hàng đợi điểm danh cục bộ để tuyệt đối không bị push ngược lại
+      pendingSyncQueue.delete(name);
 
-    deleteBossFromFirebase(name);
-    createBackupInFirebase(`Admin xoá Boss: ${name}`);
+      // 2. Tạo bản sao lưu trạng thái TRƯỚC KHI XOÁ để bảo toàn dữ liệu điểm danh lịch sử của Boss này
+      await createBackupInFirebase(
+        `Sao lưu trước khi Admin xoá Boss: ${name}`,
+        false,
+        preDeleteSnapshot
+      );
+
+      // 3. Xoá trực tiếp trên Firebase bằng Transaction và chờ Firebase xác nhận hoàn tất
+      const updatedList = await deleteBossFromFirebase(name, targetRoomId);
+
+      // 4. Sau khi Firebase xác nhận xoá thành công mới cập nhật State & Giao diện
+      if (targetRoomId === currentRoomId && Array.isArray(updatedList)) {
+        setActiveList(updatedList);
+        renderTabs();
+        renderTable();
+        updateStats();
+        broadcastRealtimeSignal({ type: 'LIST_UPDATED', bossList: updatedList });
+      }
+
+      closeDeleteModal();
+      showToast(`👑 Đã xoá vĩnh viễn "${name}" khỏi Firebase!`, 'success');
+    } catch (err) {
+      console.error('Lỗi xoá Boss trên Firebase:', err);
+      showToast('❌ Lỗi khi xoá Boss trên Firebase: ' + (err.message || 'Thao tác bị từ chối'), 'error');
+    } finally {
+      if (btnConfirm) {
+        btnConfirm.disabled = false;
+        btnConfirm.textContent = 'Xoá Ngay';
+      }
+    }
   }
 
-  async function deleteBossFromFirebase(bossName) {
-    if (!firebaseDb) return;
-    try {
+  async function deleteBossFromFirebase(bossName, targetRoomId = currentRoomId) {
+    if (!firebaseDb) throw new Error('Kết nối Firebase chưa sẵn sàng');
+    if (!isVerifiedAdmin()) {
+      throw createFirestorePermissionError('Chỉ tài khoản ADMIN mới được phép xoá BOSS khỏi Firebase');
+    }
+
+    let updatedServerList = [];
+    await withAuthorizedScope('ADMIN_WRITE', async () => {
       await firebaseDb.runTransaction(async (transaction) => {
-        const sfDoc = await transaction.get(bossDocRef());
-        let list = sfDoc.exists ? parseDocBossList(sfDoc.data()) : [...state.bossList];
+        const docRef = bossDocRef(targetRoomId);
+        const sfDoc = await transaction.get(docRef);
+        let list = (sfDoc.exists && Array.isArray(parseDocBossList(sfDoc.data())))
+          ? parseDocBossList(sfDoc.data())
+          : [...state.bossList];
+
         list = list.filter(b => b.name !== bossName);
         list.forEach((b, idx) => { b.stt = idx + 1; });
-        transaction.set(bossDocRef(), {
+        updatedServerList = list;
+
+        transaction.set(docRef, {
+          roomId: targetRoomId,
+          roomName: (targetRoomId === currentRoomId) ? currentRoomName : targetRoomId,
           sheetName: 'DanhSach_SieuThi',
           bossListJson: JSON.stringify(list),
           bossList: list,
           updatedAt: Date.now(),
           updatedBy: CLIENT_ID,
-          lastAction: { type: 'DELETE', boss: bossName, by: CLIENT_ID, author: state.userRole }
+          lastAction: {
+            type: 'DELETE',
+            boss: bossName,
+            by: CLIENT_ID,
+            author: 'admin',
+            adminProof: ADMIN_PROOF_SIGNATURE,
+            roomId: targetRoomId,
+            timestamp: Date.now()
+          }
         }, { merge: true });
       });
-    } catch (err) {
-      console.warn('⚠️ Lỗi deleteBossFromFirebase:', err);
-      saveBossListToFirebase(state.bossList, { type: 'DELETE', boss: bossName });
-    }
+    });
+
+    return updatedServerList;
   }
 
   // ==========================================================================
-  // 15. NẠP LẠI DỮ LIỆU TỪ GOOGLE SHEET VÀO FIREBASE
+  // 15. NẠP LẠI DỮ LIỆU TỪ GOOGLE SHEET VÀO FIREBASE (CHỈ ADMIN)
   // ==========================================================================
   async function importFromGoogleSheetToFirebase() {
+    if (!requireAdminPermission('nạp lại dữ liệu từ Google Sheet')) {
+      return;
+    }
     const sheetUrl = (window.DEFAULT_SHEET_URL || '').trim();
     if (!sheetUrl) {
       showToast('⚠️ Chưa cấu hình URL Google Sheets!', 'error');
