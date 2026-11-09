@@ -73,7 +73,7 @@ body {
 }
 
 .app-container {
-  max-width: 660px;
+  max-width: 700px;
   margin: 0 auto;
   width: 100%;
 }
@@ -323,13 +323,15 @@ body {
   border-radius: var(--radius-lg);
   border: 1px solid var(--border-color);
   box-shadow: var(--shadow-sm);
-  padding: 1.5rem;
+  padding: 1.25rem;
+  overflow: hidden;
 }
 
 /* Toolbar: Các nút thao tác trên 1 hàng ngang */
 .panel-toolbar {
   display: flex;
   align-items: center;
+  width: 100%;
   margin-bottom: 1.25rem;
   padding-bottom: 1.25rem;
   border-bottom: 1px solid var(--border-color);
@@ -338,17 +340,25 @@ body {
 .toolbar-actions {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.4rem;
   width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .toolbar-actions .btn {
   flex: 1 1 0;
+  min-width: 0;
+  padding: 0.5rem 0.4rem;
+  font-size: 0.78rem;
+  gap: 0.25rem;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 #btn-copy-uncheck-tags {
-  flex: 1.3 1 0;
+  flex: 1.25 1 0;
 }
 
 /* Controls */
@@ -724,20 +734,32 @@ body {
 }
 
 .btn-delete-row {
-  background: transparent;
-  border: none;
-  font-size: 1.15rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #dc2626;
+  font-size: 0.76rem;
+  font-weight: 700;
   cursor: pointer;
-  padding: 0.35rem;
+  padding: 0.22rem 0.45rem;
   border-radius: var(--radius-sm);
   transition: var(--transition);
-  color: var(--text-light);
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .btn-delete-row:hover {
-  background: var(--danger-light);
-  color: var(--danger);
-  transform: scale(1.1);
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #ffffff;
+  transform: scale(1.04);
+}
+
+body.is-admin .btn-delete-row {
+  display: inline-flex !important;
 }
 
 /* Empty State */
@@ -1027,20 +1049,24 @@ body {
     align-items: center !important;
     justify-content: space-between !important;
     width: 100% !important;
-    gap: 0.35rem !important;
+    max-width: 100% !important;
+    gap: 0.25rem !important;
+    box-sizing: border-box !important;
   }
 
   .toolbar-actions .btn {
     white-space: nowrap !important;
     text-align: center !important;
     justify-content: center !important;
-    display: inline-flex !important;
     align-items: center !important;
     border-radius: var(--radius-sm) !important;
     flex: 1 1 0 !important;
-    padding: 0.55rem 0.2rem !important;
-    font-size: 0.76rem !important;
+    padding: 0.5rem 0.15rem !important;
+    font-size: 0.7rem !important;
     min-width: 0 !important;
+    gap: 2px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
   }
 
   #btn-check-all svg {
@@ -1048,16 +1074,17 @@ body {
   }
 
   #btn-copy-uncheck-tags {
-    flex: 1.35 1 0 !important;
-    padding: 0.55rem 0.25rem !important;
-    font-size: 0.77rem !important;
+    flex: 1.25 1 0 !important;
+    padding: 0.5rem 0.2rem !important;
+    font-size: 0.7rem !important;
     font-weight: 700 !important;
     box-shadow: 0 2px 5px rgba(245, 158, 11, 0.25) !important;
   }
 
   #btn-open-add-modal {
-    flex: 1 1 0 !important;
-    font-size: 0.76rem !important;
+    flex: 0.95 1 0 !important;
+    font-size: 0.7rem !important;
+    padding: 0.5rem 0.15rem !important;
   }
 
   /* Bảng điểm danh: Khớp 100% chiều ngang màn hình điện thoại */

@@ -39,7 +39,7 @@
     } catch (e) {}
   </script>
 
-  <link rel="stylesheet" href="style.css?v=20261109_v8_datetime">
+  <link rel="stylesheet" href="style.css?v=20261109_v9_admin_fix">
 </head>
 <body>
   <div class="app-container">
@@ -242,9 +242,14 @@
               </div>
             </div>
           </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-secondary" id="btn-cancel-modal">Huỷ Bỏ</button>
-            <button type="submit" class="btn btn-primary" id="btn-save-member">Lưu Danh Sách</button>
+          <div class="modal-footer" style="justify-content: space-between; flex-wrap: wrap;">
+            <button type="button" class="btn btn-danger-outline btn-sm" id="btn-clear-all-boss-modal" title="Xoá toàn bộ danh sách Boss trong bảng hiện tại">
+              🗑️ Xoá Trắng Danh Sách
+            </button>
+            <div style="display: flex; gap: 0.5rem;">
+              <button type="button" class="btn btn-secondary" id="btn-cancel-modal">Huỷ Bỏ</button>
+              <button type="submit" class="btn btn-primary" id="btn-save-member">Lưu Danh Sách</button>
+            </div>
           </div>
         </form>
       </div>
@@ -342,6 +347,9 @@
           <div class="admin-menu-actions">
             <button type="button" class="btn btn-primary admin-menu-btn" id="btn-menu-add-boss">
               ➕ Thêm Boss Mới Vào Danh Sách
+            </button>
+            <button type="button" class="btn btn-danger-outline admin-menu-btn" id="btn-menu-clear-boss-list">
+              🗑️ Xoá Danh Sách Boss Hiện Tại
             </button>
             <button type="button" class="btn btn-purple admin-menu-btn" id="btn-menu-open-backups">
               🕒 Lịch Sử Sao Lưu & Khôi Phục (Firebase)
@@ -485,8 +493,8 @@
   <!-- Firebase Cloud Firestore SDK (Realtime Cloud Database) -->
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
-  <script src="firebase-config.js?v=20261109_v8_datetime"></script>
-  <script src="sheet-config.js?v=20261109_v8_datetime"></script>
-  <script src="app.js?v=20261109_v8_datetime"></script>
+  <script src="firebase-config.js?v=20261109_v9_admin_fix"></script>
+  <script src="sheet-config.js?v=20261109_v9_admin_fix"></script>
+  <script src="app.js?v=20261109_v9_admin_fix"></script>
 </body>
 </html>
