@@ -649,7 +649,7 @@
   }
 
   function switchTab(tabName) {
-    const target = (tabName === 'settings') ? 'settings' : 'attendance';
+    const target = (tabName === 'settings' && state.userRole === 'admin') ? 'settings' : 'attendance';
     const viewAttendance = document.getElementById('view-attendance');
     const viewSettings = document.getElementById('view-settings');
 
@@ -819,6 +819,7 @@
   function handleAdminLogout() {
     closeAdminMenuModal();
     setRole('user');
+    switchTab('attendance');
     showToast('Đã đăng xuất Admin. Đang ở chế độ User.', 'info');
   }
 
