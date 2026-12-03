@@ -1132,11 +1132,7 @@
     const activeList = state.bossList;
 
     if (payload.type === 'TOGGLE') {
-      const item = activeList.find(i => 
-        (payload.boss && i.name === payload.boss) ||
-        String(i.row) === String(payload.row) ||
-        (i.rows && i.rows.map(String).includes(String(payload.row)))
-      );
+      const item = findBossItem(activeList, payload.row, payload.boss);
       if (item) {
         const newChecked = Boolean(payload.isChecked);
         if (item.isChecked !== newChecked || item.checkTime !== payload.checkTime) {
@@ -1207,13 +1203,28 @@
   // ==========================================================================
   // 8. ĐIỂM DANH: TOGGLE, CHECK ALL, UNCHECK ALL
   // ==========================================================================
+  // Tìm Boss: ƯU TIÊN khớp tên chính xác, chỉ dùng số dòng khi không có tên.
+  // (Trước đây dùng find() với điều kiện OR -> Boss khác có "rows" trùng số dòng
+  //  bị chọn nhầm, ví dụ bấm "H.Anh_35539" (row 19) lại toggle "Khắc_30653" (rows [18,19,22]))
+  function findBossItem(list, rowNumber, bossName) {
+    if (!Array.isArray(list)) return null;
+    if (bossName) {
+      const exact = list.find(i => i.name === bossName);
+      if (exact) return exact;
+      const norm = String(bossName).normalize('NFC').trim().toLowerCase();
+      const loose = list.find(i => String(i.name || '').normalize('NFC').trim().toLowerCase() === norm);
+      if (loose) return loose;
+    }
+    if (rowNumber === undefined || rowNumber === null || rowNumber === '') return null;
+    const rowStr = String(rowNumber);
+    return list.find(i => String(i.row) === rowStr) ||
+      list.find(i => Array.isArray(i.rows) && i.rows.map(String).includes(rowStr)) ||
+      null;
+  }
+
   function toggleCheck(rowNumber, bossName) {
     const activeList = getActiveList();
-    const item = activeList.find(i => 
-      (bossName && i.name === bossName) ||
-      String(i.row) === String(rowNumber) || 
-      (i.rows && i.rows.map(String).includes(String(rowNumber)))
-    );
+    const item = findBossItem(activeList, rowNumber, bossName);
     if (!item) return;
 
     item.isChecked = !item.isChecked;
@@ -1644,10 +1655,11 @@
         return;
       }
 
-      const rowIndices = rowGroupMap.get(bossName) || [startRow];
+      // Mỗi Boss mới chỉ có đúng 1 dòng riêng (không dùng chỉ số dòng trong ô dán,
+      // tránh trùng "rows" với Boss khác đã có trong bảng)
       const newBoss = {
         row: startRow,
-        rows: rowIndices,
+        rows: [startRow],
         stt: 0,
         name: bossName,
         isChecked: false,
@@ -1701,7 +1713,7 @@
     }
 
     const activeList = getActiveList();
-    const item = activeList.find(i => (bossName && i.name === bossName) || String(i.row) === String(rowNumber));
+    const item = findBossItem(activeList, rowNumber, bossName);
     if (!item) return;
 
     state.memberToDelete = item;
