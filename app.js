@@ -138,6 +138,7 @@
   let roomsList = [
     { id: DEFAULT_ROOM_ID, name: DEFAULT_ROOM_NAME, createdAt: 0 }
   ];
+  let registryMaxCopyNumber = 1;
   let unsubscribeRoomsRegistry = null;
 
   const ADMIN_PASSWORD = '123456';
@@ -874,15 +875,73 @@
       .replace(/^-|-$/g, '');
   }
 
+  function getCopySlugFromPath() {
+    if (window.__CRM_COPY_SLUG__) {
+      const s = sanitizeRoomSlug(window.__CRM_COPY_SLUG__);
+      if (/^crm-diemdanh(\d+)$/i.test(s)) return s;
+    }
+    const m = String(window.location.pathname || '').match(/^\/crm-diemdanh(\d+)(?:\/|$)/i);
+    if (m && parseInt(m[1], 10) >= 2) {
+      return `crm-diemdanh${parseInt(m[1], 10)}`;
+    }
+    return null;
+  }
+
+  function parseCopyNumber(roomId) {
+    const m = String(roomId || '').match(/^crm-diemdanh(\d+)$/i);
+    return m ? parseInt(m[1], 10) : null;
+  }
+
+  function getCopyPublicUrl(copyNum) {
+    const origin = (window.location.origin && window.location.origin !== 'null')
+      ? window.location.origin
+      : 'https://leevu221-lang.github.io';
+    return `${origin}/crm-diemdanh${copyNum}/`;
+  }
+
+  function getShareUrlForRoom(roomId) {
+    const origin = (window.location.origin && window.location.origin !== 'null')
+      ? window.location.origin
+      : 'https://leevu221-lang.github.io';
+    const copyNum = parseCopyNumber(roomId);
+    if (copyNum && copyNum >= 2) {
+      return `${origin}/crm-diemdanh${copyNum}/`;
+    }
+    const base = window.location.origin + window.location.pathname;
+    if (!roomId || roomId === DEFAULT_ROOM_ID) {
+      return base;
+    }
+    return `${base}?room=${encodeURIComponent(roomId)}`;
+  }
+
+  function getNextCopyNumber() {
+    let maxNum = 1;
+    roomsList.forEach(r => {
+      const n = parseCopyNumber(r.id);
+      if (n && n > maxNum) maxNum = n;
+    });
+    if (typeof registryMaxCopyNumber === 'number' && registryMaxCopyNumber > maxNum) {
+      maxNum = registryMaxCopyNumber;
+    }
+    return maxNum + 1;
+  }
+
   const initialParams = new URLSearchParams(window.location.search);
-  const initialRoomRaw = initialParams.get('room') || initialParams.get('board') || initialParams.get('group');
+  const initialCopySlug = getCopySlugFromPath();
+  const initialRoomRaw = initialCopySlug || initialParams.get('room') || initialParams.get('board') || initialParams.get('group');
   const isDirectSharedRoom = Boolean(initialRoomRaw && sanitizeRoomSlug(initialRoomRaw) !== DEFAULT_ROOM_ID);
 
   function getRoomIdFromUrl() {
+    // 1. Nếu mở bằng Link Bản Sao (/crm-diemdanh2/, /crm-diemdanh3/...):
+    const copySlug = getCopySlugFromPath();
+    if (copySlug) {
+      return copySlug;
+    }
+
     const params = new URLSearchParams(window.location.search);
     const raw = params.get('room') || params.get('board') || params.get('group');
-    
-    // 1. Nếu mở bằng Link Chia Sẻ (có ?room=...):
+
+    // 2. Nếu mở bằng Link Chia Sẻ (có ?room=...):
     if (raw) {
       const slug = sanitizeRoomSlug(raw);
       if (slug && slug !== DEFAULT_ROOM_ID) {
@@ -890,7 +949,7 @@
       }
     }
 
-    // 2. Nếu gõ Link Gốc (không có ?room=...):
+    // 3. Nếu gõ Link Gốc (không có ?room=...):
     // Luôn luôn mở Bảng Chính của Link Gốc, tuyệt đối không tự ý chuyển hướng!
     return DEFAULT_ROOM_ID;
   }
@@ -917,6 +976,9 @@
     unsubscribeRoomsRegistry = ref.onSnapshot((docSnapshot) => {
       if (docSnapshot.exists) {
         const data = docSnapshot.data();
+        if (typeof data.maxCopyNumber === 'number' && data.maxCopyNumber > registryMaxCopyNumber) {
+          registryMaxCopyNumber = data.maxCopyNumber;
+        }
         if (Array.isArray(data.rooms) && data.rooms.length > 0) {
           const merged = [...data.rooms];
           if (!merged.some(r => r.id === DEFAULT_ROOM_ID)) {
@@ -932,6 +994,7 @@
 
       ensureCurrentRoomRegistered();
       updateBoardSelectDropdown();
+      updateCloneSitePreviewUI();
     }, (err) => {
       console.warn('⚠️ Lỗi rooms registry onSnapshot:', err);
     });
@@ -944,14 +1007,22 @@
     }
     const exists = roomsList.find(r => r.id === currentRoomId);
     if (!exists) {
-      const prettyName = currentRoomId
-        .split('-')
-        .map(w => w.charAt(0).toUpperCase() + w.slice(1))
-        .join(' ');
-      const newRoom = { id: currentRoomId, name: prettyName, createdAt: Date.now() };
+      const copyNum = parseCopyNumber(currentRoomId);
+      const prettyName = copyNum
+        ? `Bản sao ${copyNum}`
+        : currentRoomId
+            .split('-')
+            .map(w => w.charAt(0).toUpperCase() + w.slice(1))
+            .join(' ');
+      const newRoom = {
+        id: currentRoomId,
+        name: prettyName,
+        ...(copyNum ? { isCopy: true, copyNumber: copyNum } : {}),
+        createdAt: Date.now()
+      };
       roomsList.push(newRoom);
       currentRoomName = prettyName;
-      if (firebaseDb) {
+      if (firebaseDb && !copyNum) {
         roomsRegistryRef().set({ rooms: roomsList, updatedAt: Date.now() }, { merge: true });
       }
       localStorage.setItem(STORAGE_KEYS.ROOMS_REGISTRY, JSON.stringify(roomsList));
@@ -1150,10 +1221,7 @@
 
     if (titleEl) titleEl.textContent = currentRoomName;
 
-    const base = window.location.origin + window.location.pathname;
-    const fullUrl = (currentRoomId === DEFAULT_ROOM_ID)
-      ? base
-      : `${base}?room=${encodeURIComponent(currentRoomId)}`;
+    const fullUrl = getShareUrlForRoom(currentRoomId);
 
     if (inputEl) inputEl.value = fullUrl;
 
@@ -1241,6 +1309,289 @@
   }
 
   // ==========================================================================
+  // 5B. TẠO BẢN SAO ĐỘC LẬP TỰ ĐỘNG TĂNG SỐ (CHỈ ADMIN: crm-diemdanh2, crm-diemdanh3...)
+  // ==========================================================================
+  function updateCloneSitePreviewUI() {
+    const nextNum = getNextCopyNumber();
+    const nextUrl = getCopyPublicUrl(nextNum);
+
+    const previewInp = document.getElementById('clone-next-url-input');
+    if (previewInp) previewInp.value = nextUrl;
+
+    const settingsDesc = document.getElementById('settings-next-copy-desc');
+    if (settingsDesc) {
+      settingsDesc.textContent = `Bản sao tiếp theo: ${nextUrl}`;
+    }
+
+    const modal = document.getElementById('clone-site-modal');
+    if (modal && modal.classList.contains('open')) {
+      renderCloneItemsList();
+    }
+  }
+
+  function renderCloneItemsList() {
+    const section = document.getElementById('clone-list-section');
+    const container = document.getElementById('clone-items-list');
+    if (!section || !container) return;
+
+    const copies = roomsList
+      .filter(r => parseCopyNumber(r.id) !== null)
+      .sort((a, b) => (parseCopyNumber(a.id) || 0) - (parseCopyNumber(b.id) || 0));
+
+    if (copies.length === 0) {
+      section.style.display = 'none';
+      container.innerHTML = '';
+      return;
+    }
+
+    section.style.display = 'block';
+    container.innerHTML = '';
+
+    copies.forEach(cp => {
+      const copyNum = parseCopyNumber(cp.id);
+      const copyUrl = getCopyPublicUrl(copyNum);
+      const card = document.createElement('div');
+      card.className = 'clone-item-card';
+      card.innerHTML = `
+        <div class="clone-item-info">
+          <div class="clone-item-name">${escapeHtml(cp.name || `Bản sao ${copyNum}`)}</div>
+          <div class="clone-item-url">${escapeHtml(copyUrl)}</div>
+        </div>
+        <div class="clone-item-actions">
+          <button type="button" class="btn btn-primary btn-copy-clone-item">Copy</button>
+          <a class="btn btn-secondary" href="${escapeHtml(copyUrl)}" target="_blank" rel="noopener">Mở</a>
+          <button type="button" class="btn btn-danger-outline btn-delete-clone-item">Xoá</button>
+        </div>
+      `;
+
+      card.querySelector('.btn-copy-clone-item').addEventListener('click', () => {
+        copyToClipboard(copyUrl, null, true);
+        showToast(`Đã sao chép link: ${copyUrl}`, 'success');
+      });
+
+      card.querySelector('.btn-delete-clone-item').addEventListener('click', () => {
+        deleteCloneCopy(cp);
+      });
+
+      container.appendChild(card);
+    });
+  }
+
+  function openCloneSiteModal() {
+    if (state.userRole !== 'admin') {
+      showToast('Chỉ tài khoản Admin mới có quyền tạo bản sao!', 'warning');
+      openAdminLoginModal();
+      return;
+    }
+    if (isDirectSharedRoom) {
+      showToast('Chỉ Admin ở trang gốc mới có quyền tạo bản sao mới!', 'warning');
+      return;
+    }
+
+    const nextNum = getNextCopyNumber();
+    const previewInp = document.getElementById('clone-next-url-input');
+    const nameInp = document.getElementById('clone-name-input');
+    const resultBox = document.getElementById('clone-result-box');
+
+    if (previewInp) previewInp.value = getCopyPublicUrl(nextNum);
+    if (nameInp) {
+      nameInp.value = '';
+      nameInp.placeholder = `Mặc định: Bản sao ${nextNum}`;
+    }
+    if (resultBox) resultBox.style.display = 'none';
+
+    const defaultRadio = document.querySelector('input[name="clone-init-type"][value="clone"]');
+    if (defaultRadio) defaultRadio.checked = true;
+
+    renderCloneItemsList();
+
+    const modal = document.getElementById('clone-site-modal');
+    if (modal) modal.classList.add('open');
+  }
+
+  function closeCloneSiteModal() {
+    const modal = document.getElementById('clone-site-modal');
+    if (modal) modal.classList.remove('open');
+  }
+
+  async function handleCloneSiteSubmit(e) {
+    e.preventDefault();
+    if (state.userRole !== 'admin') {
+      showToast('Chỉ tài khoản Admin mới có quyền tạo bản sao!', 'error');
+      openAdminLoginModal();
+      return;
+    }
+    if (isDirectSharedRoom) {
+      showToast('Chỉ Admin ở trang gốc mới có quyền tạo bản sao mới!', 'warning');
+      return;
+    }
+
+    const submitBtn = document.getElementById('btn-submit-clone-site');
+    const nameInp = document.getElementById('clone-name-input');
+    const initTypeEl = document.querySelector('input[name="clone-init-type"]:checked');
+    const initType = initTypeEl ? initTypeEl.value : 'clone';
+
+    const customName = (nameInp ? nameInp.value : '').trim();
+    const initialBossList = (initType === 'clone')
+      ? JSON.parse(JSON.stringify(state.bossList || [])).map((b, idx) => ({
+          row: b.row || (idx + 2),
+          rows: [b.row || (idx + 2)],
+          stt: idx + 1,
+          name: b.name,
+          isChecked: false,
+          checkTime: '',
+          tag: b.tag || extractTag(b.name)
+        }))
+      : [];
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Đang tạo bản sao...';
+    }
+
+    try {
+      let copyNum = getNextCopyNumber();
+      let copyId = `crm-diemdanh${copyNum}`;
+      let copyName = customName || `Bản sao ${copyNum}`;
+
+      if (firebaseDb) {
+        // Transaction đảm bảo số thứ tự tăng liên tục (2, 3, 4...) không bị trùng kể cả khi nhiều Admin bấm cùng lúc
+        const regRef = roomsRegistryRef();
+        const reserved = await firebaseDb.runTransaction(async (transaction) => {
+          const regDoc = await transaction.get(regRef);
+          const regData = regDoc.exists ? regDoc.data() : {};
+          const existingRooms = Array.isArray(regData.rooms) ? [...regData.rooms] : [...roomsList];
+          if (!existingRooms.some(r => r.id === DEFAULT_ROOM_ID)) {
+            existingRooms.unshift({ id: DEFAULT_ROOM_ID, name: DEFAULT_ROOM_NAME, createdAt: 0 });
+          }
+
+          let maxN = typeof regData.maxCopyNumber === 'number' ? regData.maxCopyNumber : 1;
+          existingRooms.forEach(r => {
+            const n = parseCopyNumber(r.id);
+            if (n && n > maxN) maxN = n;
+          });
+          if (registryMaxCopyNumber > maxN) maxN = registryMaxCopyNumber;
+
+          const nextN = maxN + 1;
+          const nextId = `crm-diemdanh${nextN}`;
+          const nextName = customName || `Bản sao ${nextN}`;
+
+          existingRooms.push({
+            id: nextId,
+            name: nextName,
+            isCopy: true,
+            copyNumber: nextN,
+            createdAt: Date.now(),
+            createdBy: state.userRole
+          });
+
+          transaction.set(regRef, {
+            rooms: existingRooms,
+            maxCopyNumber: nextN,
+            updatedAt: Date.now()
+          }, { merge: true });
+
+          return { nextN, nextId, nextName, existingRooms };
+        });
+
+        copyNum = reserved.nextN;
+        copyId = reserved.nextId;
+        copyName = reserved.nextName;
+        registryMaxCopyNumber = copyNum;
+        roomsList = reserved.existingRooms;
+        localStorage.setItem(STORAGE_KEYS.ROOMS_REGISTRY, JSON.stringify(roomsList));
+
+        await firebaseDb.collection(FIRESTORE_COLLECTION).doc(`room_${copyId}`).set({
+          roomId: copyId,
+          roomName: copyName,
+          isCopy: true,
+          copyNumber: copyNum,
+          bossListJson: JSON.stringify(initialBossList),
+          bossList: initialBossList,
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+          updatedBy: CLIENT_ID,
+          author: state.userRole
+        });
+      } else {
+        registryMaxCopyNumber = copyNum;
+        roomsList.push({
+          id: copyId,
+          name: copyName,
+          isCopy: true,
+          copyNumber: copyNum,
+          createdAt: Date.now(),
+          createdBy: state.userRole
+        });
+        localStorage.setItem(STORAGE_KEYS.ROOMS_REGISTRY, JSON.stringify(roomsList));
+      }
+
+      const createdUrl = getCopyPublicUrl(copyNum);
+
+      // Hiển thị hộp kết quả với nút Copy & Mở ngay
+      const resultBox = document.getElementById('clone-result-box');
+      const createdUrlInp = document.getElementById('clone-created-url-input');
+      const openLink = document.getElementById('btn-open-created-clone-url');
+      if (createdUrlInp) createdUrlInp.value = createdUrl;
+      if (openLink) openLink.href = createdUrl;
+      if (resultBox) resultBox.style.display = 'block';
+
+      if (nameInp) {
+        nameInp.value = '';
+        nameInp.placeholder = `Mặc định: Bản sao ${getNextCopyNumber()}`;
+      }
+
+      updateBoardSelectDropdown();
+      updateCloneSitePreviewUI();
+      renderCloneItemsList();
+
+      showToast(`Đã tạo bản sao thành công: ${createdUrl}`, 'success');
+    } catch (err) {
+      console.error('Lỗi tạo bản sao:', err);
+      showToast('Không thể tạo bản sao: ' + err.message, 'error');
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Tạo Bản Sao Ngay';
+      }
+    }
+  }
+
+  async function deleteCloneCopy(copyObj) {
+    if (state.userRole !== 'admin' || isDirectSharedRoom || !copyObj) return;
+    const copyNum = parseCopyNumber(copyObj.id);
+    const copyUrl = getCopyPublicUrl(copyNum);
+
+    if (!confirm(`Bạn có chắc muốn XOÁ "${copyObj.name || copyObj.id}" (${copyUrl}) khỏi danh sách bản sao?`)) {
+      return;
+    }
+
+    roomsList = roomsList.filter(r => r.id !== copyObj.id);
+    localStorage.setItem(STORAGE_KEYS.ROOMS_REGISTRY, JSON.stringify(roomsList));
+
+    if (firebaseDb) {
+      try {
+        await roomsRegistryRef().set({
+          rooms: roomsList,
+          maxCopyNumber: registryMaxCopyNumber,
+          updatedAt: Date.now()
+        }, { merge: true });
+      } catch (e) {
+        console.warn('Lỗi xoá bản sao khỏi registry:', e);
+      }
+    }
+
+    if (currentRoomId === copyObj.id) {
+      switchRoom(DEFAULT_ROOM_ID);
+    }
+
+    updateBoardSelectDropdown();
+    renderCloneItemsList();
+    updateCloneSitePreviewUI();
+    showToast(`Đã xoá bản sao "${copyObj.name || copyObj.id}"!`, 'info');
+  }
+
+  // ==========================================================================
   // 6. KHỞI TẠO ỨNG DỤNG & LƯU TRỮ CỤC BỘ
   // ==========================================================================
   function init() {
@@ -1253,6 +1604,7 @@
       sessionStorage.removeItem('crm_is_master_session');
     } catch (e) {}
 
+    document.body.classList.toggle('is-shared-room', isDirectSharedRoom);
     setupClock();
     currentRoomId = getRoomIdFromUrl();
     initRole();
@@ -1260,6 +1612,7 @@
     initFirebase();
     initRoomsRegistry();
     updateRoleUI();
+    updateCloneSitePreviewUI();
     loadLocalFallbackData();
     initFirestoreSync();
     setupEventListeners();
@@ -2251,6 +2604,7 @@
     on('btn-settings-clear-boss', 'click', clearAllBossList);
     on('btn-settings-create-board', 'click', openCreateBoardModal);
     on('btn-settings-delete-board', 'click', handleDeleteCurrentBoard);
+    on('btn-settings-clone-site', 'click', openCloneSiteModal);
     on('btn-settings-share-board', 'click', openShareBoardModal);
     on('btn-settings-sheet', 'click', openSheetModal);
     on('btn-settings-firebase', 'click', openFirebaseModal);
@@ -2306,6 +2660,19 @@
 
     on('btn-share-board', 'click', openShareBoardModal);
     on('btn-open-create-board', 'click', openCreateBoardModal);
+    on('btn-open-clone-site', 'click', openCloneSiteModal);
+
+    // Modal Tạo Bản Sao (Admin-only)
+    on('btn-close-clone-site', 'click', closeCloneSiteModal);
+    on('btn-cancel-clone-site', 'click', closeCloneSiteModal);
+    on('clone-site-form', 'submit', handleCloneSiteSubmit);
+    on('btn-copy-created-clone-url', 'click', () => {
+      const inp = document.getElementById('clone-created-url-input');
+      if (inp && inp.value) {
+        copyToClipboard(inp.value, null, true);
+        showToast(`Đã sao chép link: ${inp.value}`, 'success');
+      }
+    });
 
     // Modal Tạo Bảng Mới
     on('btn-close-create-board', 'click', closeCreateBoardModal);
@@ -2404,6 +2771,7 @@
       closeAdminMenuModal();
       closeBackupModal();
       closeCreateBoardModal();
+      closeCloneSiteModal();
       closeShareBoardModal();
     };
 
@@ -2475,5 +2843,9 @@
       .replace(/'/g, '&#039;');
   }
 
-  document.addEventListener('DOMContentLoaded', init);
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
 })();

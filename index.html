@@ -40,7 +40,7 @@
     } catch (e) {}
   </script>
 
-  <link rel="stylesheet" href="style.css?v=20261203_mobile_time_v4">
+  <link rel="stylesheet" href="style.css?v=20261203_clone_v5">
 </head>
 <body>
   <!-- ====================================================================== -->
@@ -168,6 +168,14 @@
               <line x1="5" y1="12" x2="19" y2="12"></line>
             </svg>
             <span>Bảng Mới</span>
+          </button>
+
+          <button type="button" class="btn btn-soft-blue admin-only master-only" id="btn-open-clone-site" style="display: none;" title="Admin: Tạo bản sao trang điểm danh với link mới (crm-diemdanh2, crm-diemdanh3...)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span>Tạo Bản Sao</span>
           </button>
 
           <button type="button" class="btn btn-success admin-only" id="btn-open-add-modal" style="display: none;" title="Admin: Thêm Boss mới vào danh sách">
@@ -408,6 +416,22 @@
                 </div>
               </div>
             </div>
+
+            <button type="button" class="settings-row master-only" id="btn-settings-clone-site">
+              <div class="settings-row-icon blue">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+              </div>
+              <div class="settings-row-content">
+                <div class="settings-row-title">Tạo bản sao hệ thống (Link mới)</div>
+                <div class="settings-row-desc" id="settings-next-copy-desc">Tạo bản sao độc lập tự động tăng số (crm-diemdanh2, crm-diemdanh3...)</div>
+              </div>
+              <svg class="settings-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </button>
 
             <button type="button" class="settings-row" id="btn-settings-share-board">
               <div class="settings-row-icon blue">
@@ -834,6 +858,67 @@
     </div>
   </div>
 
+  <!-- MODAL TẠO BẢN SAO HỆ THỐNG (CHỈ ADMIN - TỰ ĐỘNG TĂNG SỐ /crm-diemdanh2/, /crm-diemdanh3/...) -->
+  <div class="modal-backdrop" id="clone-site-modal">
+    <div class="modal-dialog modal-dialog-md">
+      <div class="modal-header">
+        <h3 class="modal-title">Tạo Bản Sao Điểm Danh</h3>
+        <button type="button" class="modal-close" id="btn-close-clone-site" aria-label="Đóng">&times;</button>
+      </div>
+      <form id="clone-site-form" class="modal-form">
+        <div class="modal-body">
+          <p class="text-muted small mb-3">Tạo bản sao độc lập với link tự động tăng số (dữ liệu hoàn toàn tách biệt với bản gốc).</p>
+
+          <div class="form-group mb-3">
+            <label for="clone-next-url-input">Link bản sao tiếp theo (tự động)</label>
+            <input type="text" id="clone-next-url-input" class="form-control mono-input clone-url-preview" readonly value="https://leevu221-lang.github.io/crm-diemdanh2/">
+          </div>
+
+          <div class="form-group mb-3">
+            <label for="clone-name-input">Tên bản sao (tuỳ chọn)</label>
+            <input type="text" id="clone-name-input" class="form-control" placeholder="Ví dụ: Bản sao 2, Nhóm Ca Tối..." autocomplete="off">
+          </div>
+
+          <div class="form-group mb-3">
+            <label>Dữ liệu khởi tạo cho bản sao</label>
+            <div class="option-box">
+              <div class="radio-stack">
+                <label class="radio-label">
+                  <input type="radio" name="clone-init-type" value="clone" checked>
+                  <span>Sao chép danh sách BOSS hiện tại (reset Chưa Check, dữ liệu độc lập)</span>
+                </label>
+                <label class="radio-label">
+                  <input type="radio" name="clone-init-type" value="empty">
+                  <span>Bảng trống (Admin tự thêm danh sách BOSS mới)</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Kết quả bản sao vừa tạo -->
+          <div class="clone-result-box mb-3" id="clone-result-box" style="display: none;">
+            <div class="clone-result-title">Đã tạo bản sao thành công</div>
+            <div class="input-action-row">
+              <input type="text" id="clone-created-url-input" class="form-control mono-input" readonly>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-copy-created-clone-url">Copy</button>
+              <a class="btn btn-secondary btn-sm" id="btn-open-created-clone-url" href="#" target="_blank" rel="noopener">Mở</a>
+            </div>
+          </div>
+
+          <!-- Danh sách các bản sao đã tạo -->
+          <div class="clone-list-section" id="clone-list-section" style="display: none;">
+            <div class="clone-list-header">Các bản sao đã tạo</div>
+            <div class="clone-list" id="clone-items-list"></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="btn-cancel-clone-site">Đóng</button>
+          <button type="submit" class="btn btn-primary" id="btn-submit-clone-site">Tạo Bản Sao Ngay</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- MODAL CHIA SẺ BẢNG ĐIỂM DANH -->
   <div class="modal-backdrop" id="share-board-modal">
     <div class="modal-dialog modal-dialog-sm">
@@ -873,8 +958,8 @@
   <!-- Firebase Cloud Firestore SDK (Realtime Cloud Database) -->
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
-  <script src="firebase-config.js?v=20261203_mobile_time_v4"></script>
-  <script src="sheet-config.js?v=20261203_mobile_time_v4"></script>
-  <script src="app.js?v=20261203_mobile_time_v4"></script>
+  <script src="firebase-config.js?v=20261203_clone_v5"></script>
+  <script src="sheet-config.js?v=20261203_clone_v5"></script>
+  <script src="app.js?v=20261203_clone_v5"></script>
 </body>
 </html>

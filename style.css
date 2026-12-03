@@ -93,6 +93,10 @@ body.is-admin .user-only {
   display: none !important;
 }
 
+body.is-shared-room .master-only {
+  display: none !important;
+}
+
 /* ==========================================================================
    1. HEADER XANH DƯƠNG #0756D9
    ========================================================================== */
@@ -863,6 +867,16 @@ body.is-admin .user-only {
   background-color: var(--brand-blue-dark);
 }
 
+.btn-soft-blue {
+  background-color: var(--brand-blue-tint);
+  color: var(--brand-blue);
+  border-color: var(--brand-blue-active);
+}
+
+.btn-soft-blue:hover:not(:disabled) {
+  background-color: var(--brand-blue-active);
+}
+
 .btn-secondary {
   background-color: #FFFFFF;
   color: var(--text-primary);
@@ -1300,6 +1314,97 @@ textarea.form-control {
   color: var(--brand-blue);
 }
 
+/* Clone Site / Tạo Bản Sao Modal Styles */
+.clone-url-preview {
+  color: var(--brand-blue);
+  font-weight: 700;
+  background-color: var(--brand-blue-tint);
+  border-color: var(--brand-blue-active);
+}
+
+.clone-result-box {
+  background-color: #F0FDF4;
+  border: 1px solid var(--success-border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+}
+
+.clone-result-title {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--success-dark);
+  margin-bottom: 8px;
+}
+
+.clone-list-section {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+
+.clone-list-header {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+
+.clone-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.clone-item-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.clone-item-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.clone-item-name {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.clone-item-url {
+  font-size: 0.75rem;
+  color: var(--brand-blue);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.clone-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.clone-item-actions .btn {
+  min-height: 32px;
+  padding: 0 9px;
+  font-size: 0.76rem;
+}
+
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -1655,15 +1760,35 @@ textarea.form-control {
 
   .board-actions {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     gap: 8px;
     width: 100%;
+  }
+
+  body.is-shared-room .board-actions {
+    grid-template-columns: repeat(3, 1fr);
   }
 
   .board-actions .btn {
     width: 100%;
     padding: 0 8px;
     font-size: 0.8rem;
+  }
+
+  .clone-item-card {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .clone-item-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    width: 100%;
+  }
+
+  .clone-item-actions .btn {
+    min-height: 38px;
+    width: 100%;
   }
 
   .settings-board-controls,
