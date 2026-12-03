@@ -891,9 +891,9 @@ tr.row-checked .stt-badge {
   color: var(--text-secondary);
 }
 
-/* Table Footer Bar */
+/* Table Footer Bar (Ẩn theo yêu cầu) */
 .table-footer-bar {
-  display: flex;
+  display: none !important;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
