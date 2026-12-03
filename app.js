@@ -101,17 +101,36 @@
     trash: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>'
   };
 
-  function formatTimeBadgeHtml(rawTime, isChecked) {
-    if (!isChecked || !rawTime) return '--:--:--';
+  function formatMobileTimeString(rawTime, isChecked) {
+    if (!isChecked || !rawTime) return '--:-- - --/--';
     const full = formatDisplayCheckTime(rawTime);
-    if (!full) return '--:--:--';
+    if (!full) return '--:-- - --/--';
+    const hmMatch = full.match(/(\d{1,2}):(\d{2})/);
+    const dateMatch = full.match(/(\d{1,2})\/(\d{1,2})(?:\/\d{2,4})?/);
+    const hm = hmMatch ? `${hmMatch[1].padStart(2, '0')}:${hmMatch[2]}` : '--:--';
+    const dm = dateMatch ? `${dateMatch[1].padStart(2, '0')}/${dateMatch[2].padStart(2, '0')}` : getTodayDateString().slice(0, 5);
+    return `${hm} - ${dm}`;
+  }
+
+  function formatTimeBadgeHtml(rawTime, isChecked) {
+    const mobileText = formatMobileTimeString(rawTime, isChecked);
+    if (!isChecked || !rawTime) {
+      return `<span class="time-desktop">--:--:--</span><span class="time-mobile">${escapeHtml(mobileText)}</span>`;
+    }
+    const full = formatDisplayCheckTime(rawTime);
+    if (!full) {
+      return `<span class="time-desktop">--:--:--</span><span class="time-mobile">--:-- - --/--</span>`;
+    }
     const parts = full.split('||');
+    let desktopHtml;
     if (parts.length >= 2) {
       const hm = parts[0].trim();
       const dt = parts.slice(1).join('||').trim();
-      return `<span class="time-hm">${escapeHtml(hm)}</span><span class="time-date-suffix"> || ${escapeHtml(dt)}</span>`;
+      desktopHtml = `<span class="time-hm">${escapeHtml(hm)}</span><span class="time-date-suffix"> || ${escapeHtml(dt)}</span>`;
+    } else {
+      desktopHtml = `<span class="time-hm">${escapeHtml(full)}</span>`;
     }
-    return `<span class="time-hm">${escapeHtml(full)}</span>`;
+    return `<span class="time-desktop">${desktopHtml}</span><span class="time-mobile">${escapeHtml(mobileText)}</span>`;
   }
 
   let currentRoomId = DEFAULT_ROOM_ID;

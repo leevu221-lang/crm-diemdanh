@@ -737,6 +737,14 @@ body.is-admin .user-only {
   white-space: nowrap;
 }
 
+.time-desktop {
+  display: inline;
+}
+
+.time-mobile {
+  display: none;
+}
+
 .time-badge.has-time {
   color: var(--text-primary);
 }
@@ -1675,6 +1683,27 @@ textarea.form-control {
     flex: 1;
     min-width: 0;
   }
+
+  /* Định dạng thời gian Mobile (max-width: 768px): HH:mm - DD/MM hoặc --:-- - --/-- */
+  .time-desktop {
+    display: none;
+  }
+
+  .time-mobile {
+    display: inline;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .col-time {
+    width: 170px;
+  }
+
+  .time-badge {
+    font-size: 13.5px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
 }
 
 /* ==========================================================================
@@ -1750,11 +1779,11 @@ textarea.form-control {
 
   .attendance-table tbody tr {
     display: grid;
-    grid-template-columns: 32px minmax(0, 1fr) auto auto;
+    grid-template-columns: 28px minmax(0, 1fr) auto auto;
     align-items: center;
-    column-gap: 8px;
+    column-gap: 6px;
     min-height: 62px;
-    padding: 10px 12px;
+    padding: 10px 9px;
     border-bottom: 1px solid var(--border-light);
   }
 
@@ -1783,26 +1812,26 @@ textarea.form-control {
   }
 
   .stt-badge {
-    width: 30px;
-    height: 30px;
-    font-size: 0.875rem;
+    width: 28px;
+    height: 28px;
+    font-size: 0.85rem;
   }
 
   .member-cell {
-    font-size: 0.95rem;
+    font-size: 0.89rem;
     font-weight: 700;
   }
 
   .btn-check-toggle {
     height: 34px;
-    padding: 0 10px;
-    font-size: 0.8rem;
-    gap: 4px;
+    padding: 0 8px;
+    font-size: 0.76rem;
+    gap: 3px;
   }
 
   .btn-check-toggle svg {
-    width: 14px;
-    height: 14px;
+    width: 13px;
+    height: 13px;
   }
 
   .time-cell-inner {
@@ -1810,13 +1839,10 @@ textarea.form-control {
   }
 
   .time-badge {
-    font-size: 0.84rem;
+    font-size: 13px;
     font-weight: 500;
-  }
-
-  /* Ẩn phần ngày (|| DD/MM/YYYY) trên mobile để giữ giờ HH:mm:ss gọn gàng trên cùng 1 hàng */
-  .time-date-suffix {
-    display: none;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 
   /* Nút xoá của Admin thu gọn thành icon trên cùng 1 hàng ngang */
@@ -1856,7 +1882,7 @@ textarea.form-control {
   }
 
   body.is-admin .time-badge {
-    font-size: 0.76rem;
+    font-size: 13px;
   }
 
   /* Backup & Modals mobile */
@@ -1924,29 +1950,30 @@ textarea.form-control {
   }
 
   .attendance-table tbody tr {
-    grid-template-columns: 28px minmax(0, 1fr) auto auto;
-    column-gap: 6px;
-    padding: 10px 10px;
+    grid-template-columns: 26px minmax(0, 1fr) auto auto;
+    column-gap: 5px;
+    padding: 10px 8px;
   }
 
   .stt-badge {
-    width: 28px;
-    height: 28px;
-    font-size: 0.82rem;
+    width: 26px;
+    height: 26px;
+    font-size: 0.8rem;
   }
 
   .member-cell {
-    font-size: 0.88rem;
+    font-size: 0.86rem;
   }
 
   .btn-check-toggle {
     height: 32px;
-    padding: 0 8px;
-    font-size: 0.76rem;
+    padding: 0 7px;
+    font-size: 0.74rem;
+    gap: 3px;
   }
 
   .time-badge {
-    font-size: 0.78rem;
+    font-size: 13px;
   }
 }
 
@@ -2058,7 +2085,7 @@ textarea.form-control {
   }
 
   .time-badge {
-    font-size: 0.72rem;
+    font-size: 11.5px;
   }
 
   .btn-delete-row {
