@@ -90,7 +90,16 @@
   };
 
   const DEFAULT_ROOM_ID = 'default';
-  const DEFAULT_ROOM_NAME = '📌 Bảng Chính (Mặc định)';
+  const DEFAULT_ROOM_NAME = 'Bảng Chính (Mặc định)';
+
+  // Crisp inline SVG icons (Minimal Clean UI)
+  const SVG_ICONS = {
+    checkDone: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>',
+    checkPending: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle></svg>',
+    user: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>',
+    admin: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>',
+    trash: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>'
+  };
 
   let currentRoomId = DEFAULT_ROOM_ID;
   let currentRoomName = DEFAULT_ROOM_NAME;
@@ -157,24 +166,85 @@
     return [];
   }
 
+  function updateConnectionUI(fbStatus) {
+    const fbDot = document.getElementById('header-fb-dot');
+    const fbPill = document.getElementById('header-fb-pill');
+    const sysFbStatus = document.getElementById('sys-firebase-status');
+    const sysFbDetail = document.getElementById('sys-firebase-detail');
+
+    const status = fbStatus || (isFirebaseReady ? 'online' : 'offline');
+    if (fbDot) {
+      fbDot.className = `status-dot ${status}`;
+    }
+    if (fbPill) {
+      fbPill.title = status === 'online'
+        ? 'Firebase Cloud Firestore: Đã kết nối'
+        : status === 'connecting'
+          ? 'Firebase Cloud Firestore: Đang kết nối...'
+          : 'Firebase Cloud Firestore: Mất kết nối';
+    }
+    if (sysFbStatus) {
+      if (status === 'online') {
+        sysFbStatus.textContent = 'Đã kết nối';
+        sysFbStatus.className = 'settings-pill success';
+      } else if (status === 'connecting') {
+        sysFbStatus.textContent = 'Đang kết nối';
+        sysFbStatus.className = 'settings-pill neutral';
+      } else {
+        sysFbStatus.textContent = 'Ngoại tuyến';
+        sysFbStatus.className = 'settings-pill danger';
+      }
+    }
+    if (sysFbDetail) {
+      sysFbDetail.textContent = `Project: ${DEFAULT_FIREBASE_CONFIG.projectId} • Collection: ${FIRESTORE_COLLECTION}`;
+    }
+
+    const sheetConfigured = Boolean((window.DEFAULT_SHEET_URL || '').trim());
+    const sheetDot = document.getElementById('header-sheet-dot');
+    const sheetPill = document.getElementById('header-sheet-pill');
+    const sysSheetStatus = document.getElementById('sys-sheet-status');
+    const sysSheetDetail = document.getElementById('sys-sheet-detail');
+
+    if (sheetDot) {
+      sheetDot.className = `status-dot ${sheetConfigured ? 'online' : 'offline'}`;
+    }
+    if (sheetPill) {
+      sheetPill.title = sheetConfigured
+        ? 'Google Sheets: Đã cấu hình sẵn sàng'
+        : 'Google Sheets: Chưa cấu hình';
+    }
+    if (sysSheetStatus) {
+      sysSheetStatus.textContent = sheetConfigured ? 'Đã cấu hình' : 'Chưa cấu hình';
+      sysSheetStatus.className = `settings-pill ${sheetConfigured ? 'success' : 'neutral'}`;
+    }
+    if (sysSheetDetail) {
+      sysSheetDetail.textContent = sheetConfigured
+        ? 'Apps Script Web App dự phòng đã sẵn sàng'
+        : 'Chưa thiết lập URL Google Sheets';
+    }
+  }
+
   function initFirebase() {
     try {
       if (typeof firebase !== 'undefined') {
         const fbApp = firebase.apps.length ? firebase.app() : firebase.initializeApp(DEFAULT_FIREBASE_CONFIG);
         firebaseDb = firebase.firestore();
         isFirebaseReady = true;
+        updateConnectionUI('connecting');
         console.log('🔥 Firebase Cloud Firestore đã sẵn sàng:', DEFAULT_FIREBASE_CONFIG.projectId);
         return true;
       }
     } catch (err) {
       console.warn('⚠️ Lỗi khởi tạo Firebase SDK:', err);
     }
+    updateConnectionUI('offline');
     return false;
   }
 
   function initFirestoreSync() {
     if (!firebaseDb) {
       console.warn('⚠️ Firebase DB chưa sẵn sàng, dùng bộ nhớ cục bộ');
+      updateConnectionUI('offline');
       return;
     }
 
@@ -187,6 +257,7 @@
     if (!ref) return;
 
     unsubscribeFirestore = ref.onSnapshot((docSnapshot) => {
+      updateConnectionUI('online');
       if (!docSnapshot.exists) {
         console.log(`Document [${currentRoomId}] chưa có trên Firebase, tự động khởi tạo...`);
         saveBossListToFirebase(state.bossList);
@@ -211,7 +282,39 @@
       }
     }, (err) => {
       console.warn('⚠️ Firestore onSnapshot error:', err);
+      updateConnectionUI('offline');
     });
+  }
+
+  async function syncNowFromFirebase() {
+    if (!firebaseDb) {
+      showToast('Firebase chưa sẵn sàng, đang dùng dữ liệu cục bộ.', 'warning');
+      updateConnectionUI('offline');
+      return;
+    }
+    const ref = bossDocRef();
+    if (!ref) return;
+    try {
+      let snap;
+      try {
+        snap = await ref.get({ source: 'server' });
+      } catch (e) {
+        snap = await ref.get();
+      }
+      updateConnectionUI('online');
+      if (snap && snap.exists) {
+        const docData = snap.data();
+        const incomingList = parseDocBossList(docData);
+        if (Array.isArray(incomingList)) {
+          mergeIncomingFirebaseData(incomingList, docData.updatedBy);
+        }
+      }
+      showToast('Đã đồng bộ dữ liệu mới nhất từ Firebase!', 'success');
+    } catch (err) {
+      console.warn('Lỗi đồng bộ thủ công:', err);
+      updateConnectionUI('offline');
+      showToast('Không thể đồng bộ từ Firebase: ' + err.message, 'error');
+    }
   }
 
   function mergeIncomingFirebaseData(incomingList, updatedBy) {
@@ -532,6 +635,23 @@
     renderTable(); // Vẽ lại để cập nhật nút xoá trên từng dòng
   }
 
+  function switchTab(tabName) {
+    const target = (tabName === 'settings') ? 'settings' : 'attendance';
+    const viewAttendance = document.getElementById('view-attendance');
+    const viewSettings = document.getElementById('view-settings');
+
+    if (viewAttendance) viewAttendance.classList.toggle('active', target === 'attendance');
+    if (viewSettings) viewSettings.classList.toggle('active', target === 'settings');
+
+    document.querySelectorAll('.nav-tab-btn, .bottom-nav-btn').forEach(btn => {
+      const isActive = btn.dataset.tab === target;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-current', isActive ? 'page' : 'false');
+    });
+
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
   function updateRoleUI() {
     const badgeBtn = document.getElementById('btn-role-badge');
     const badgeIcon = document.getElementById('role-badge-icon');
@@ -542,54 +662,89 @@
 
     if (badgeBtn) {
       badgeBtn.className = `role-badge-btn ${isAdmin ? 'admin' : 'user'}`;
-      badgeBtn.title = isAdmin 
-        ? '👑 Tài khoản Admin (Bấm để mở Menu Quản Trị & Khôi Phục)' 
-        : '👤 Tài khoản User (Bấm để đăng nhập Admin)';
+      badgeBtn.title = isAdmin
+        ? 'Tài khoản Admin (Bấm để mở Cài Đặt quản trị)'
+        : 'Tài khoản User (Bấm để đăng nhập Admin)';
     }
 
     if (badgeIcon) {
-      badgeIcon.textContent = isAdmin ? '👑' : '👤';
+      badgeIcon.innerHTML = isAdmin ? SVG_ICONS.admin : SVG_ICONS.user;
     }
 
     if (badgeText) {
-      badgeText.textContent = isAdmin ? 'admin' : 'user';
+      badgeText.textContent = isAdmin ? 'Admin' : 'User';
     }
 
-    // Ẩn/hiện các phần tử dành riêng cho Admin (DÒNG CHỌN BẢNG #board-bar CHỈ ADMIN MỚI NHÌN THẤY)
+    // Ẩn/hiện các phần tử theo vai trò (CSS quyết định kiểu hiển thị flex/block/inline-flex)
     document.querySelectorAll('.admin-only').forEach(el => {
-      if (el.id === 'board-bar' || el.tagName === 'SECTION') {
-        el.style.display = isAdmin ? 'flex' : 'none';
-      } else {
-        el.style.display = isAdmin ? 'inline-flex' : 'none';
-      }
+      el.style.display = isAdmin ? '' : 'none';
+    });
+    document.querySelectorAll('.user-only').forEach(el => {
+      el.style.display = isAdmin ? 'none' : '';
     });
 
-    // Cập nhật nút Xoá Bảng trong menu admin (chỉ cho phép xoá bảng phụ)
-    const btnDeleteBoard = document.getElementById('btn-menu-delete-board');
-    if (btnDeleteBoard) {
-      btnDeleteBoard.style.display = (currentRoomId !== DEFAULT_ROOM_ID && isAdmin) ? 'block' : 'none';
+    // Cập nhật thông tin tài khoản trong trang Cài Đặt
+    const accName = document.getElementById('settings-account-name');
+    const accDesc = document.getElementById('settings-account-desc');
+    const rolePill = document.getElementById('settings-role-pill');
+    const adminScope = document.getElementById('settings-admin-scope');
+
+    if (accName) accName.textContent = isAdmin ? 'Tài khoản Admin' : 'Tài khoản User';
+    if (accDesc) {
+      accDesc.textContent = isAdmin
+        ? (isDirectSharedRoom
+          ? `Quản trị viên của bảng: ${currentRoomName}`
+          : 'Master Admin • Toàn quyền quản lý danh sách và các bảng')
+        : 'Chế độ điểm danh thông thường • Không cần mật khẩu';
     }
+    if (rolePill) {
+      rolePill.textContent = isAdmin ? 'Admin' : 'User';
+      rolePill.className = `settings-pill ${isAdmin ? 'primary' : 'neutral'}`;
+    }
+    if (adminScope) {
+      adminScope.textContent = isDirectSharedRoom
+        ? `Quyền quản trị trong phạm vi bảng "${currentRoomName}"`
+        : 'Toàn quyền quản lý BOSS, tạo/xoá bảng và khôi phục dữ liệu';
+    }
+
+    // Cập nhật nút Xoá Bảng (chỉ Master Admin ở link gốc và đang ở bảng phụ)
+    const canDeleteBoard = (!isDirectSharedRoom && currentRoomId !== DEFAULT_ROOM_ID && isAdmin);
+    const btnDeleteBoard = document.getElementById('btn-menu-delete-board');
+    if (btnDeleteBoard) btnDeleteBoard.style.display = canDeleteBoard ? '' : 'none';
+    const btnSettingsDeleteBoard = document.getElementById('btn-settings-delete-board');
+    if (btnSettingsDeleteBoard) btnSettingsDeleteBoard.style.display = canDeleteBoard ? '' : 'none';
 
     updateHeaderTitle();
   }
 
   function updateHeaderTitle() {
     const titleEl = document.querySelector('.brand-title');
+    const boardPill = document.getElementById('header-board-pill');
+    const shareDesc = document.getElementById('settings-share-board-desc');
+
     if (titleEl) {
+      titleEl.textContent = 'Bảng Điểm Danh BOSS';
+    }
+    if (boardPill) {
       if (currentRoomId && currentRoomId !== DEFAULT_ROOM_ID) {
-        titleEl.textContent = `Bảng Điểm Danh BOSS • ${currentRoomName}`;
+        boardPill.textContent = currentRoomName;
+        boardPill.style.display = 'inline-flex';
       } else {
-        titleEl.textContent = 'Bảng Điểm Danh BOSS';
+        boardPill.textContent = '';
+        boardPill.style.display = 'none';
       }
     }
-    document.title = (currentRoomId && currentRoomId !== DEFAULT_ROOM_ID) 
-      ? `LINK ĐIỂM DANH BOSS - ${currentRoomName}` 
-      : 'LINK ĐIỂM DANH BOSS';
+    if (shareDesc) {
+      shareDesc.textContent = `Sao chép đường dẫn truy cập: ${currentRoomName}`;
+    }
+    document.title = (currentRoomId && currentRoomId !== DEFAULT_ROOM_ID)
+      ? `Bảng Điểm Danh BOSS - ${currentRoomName}`
+      : 'Bảng Điểm Danh BOSS';
   }
 
   function handleRoleBadgeClick() {
     if (state.userRole === 'admin') {
-      openAdminMenuModal();
+      switchTab('settings');
     } else {
       openAdminLoginModal();
     }
@@ -598,12 +753,14 @@
   function openAdminLoginModal() {
     const inp = document.getElementById('admin-password-input');
     if (inp) inp.value = '';
-    document.getElementById('admin-login-modal').classList.add('open');
+    const modal = document.getElementById('admin-login-modal');
+    if (modal) modal.classList.add('open');
     if (inp) setTimeout(() => inp.focus(), 150);
   }
 
   function closeAdminLoginModal() {
-    document.getElementById('admin-login-modal').classList.remove('open');
+    const modal = document.getElementById('admin-login-modal');
+    if (modal) modal.classList.remove('open');
   }
 
   function handleAdminLoginSubmit(e) {
@@ -615,12 +772,12 @@
       setRole('admin');
       closeAdminLoginModal();
       if (isDirectSharedRoom) {
-        showToast(`👑 Đăng nhập Admin thành công cho bảng [${currentRoomName}]!`, 'success');
+        showToast(`Đăng nhập Admin thành công cho bảng [${currentRoomName}]!`, 'success');
       } else {
-        showToast('👑 Đăng nhập Master Admin thành công! Đã mở quyền xem tất cả các bảng.', 'success');
+        showToast('Đăng nhập Admin thành công! Đã mở quyền quản trị.', 'success');
       }
     } else {
-      showToast('❌ Mật khẩu Admin không chính xác! Vui lòng thử lại.', 'error');
+      showToast('Mật khẩu Admin không chính xác! Vui lòng thử lại.', 'error');
       if (inp) {
         inp.select();
         inp.focus();
@@ -629,31 +786,43 @@
   }
 
   function openAdminMenuModal() {
-    document.getElementById('admin-menu-modal').classList.add('open');
-    const btnDeleteBoard = document.getElementById('btn-menu-delete-board');
-    if (btnDeleteBoard) {
-      // Chỉ Master Admin ở link gốc mới có quyền xoá bảng
-      btnDeleteBoard.style.display = (!isDirectSharedRoom && currentRoomId !== DEFAULT_ROOM_ID && state.userRole === 'admin') ? 'block' : 'none';
+    const modal = document.getElementById('admin-menu-modal');
+    if (modal) {
+      modal.classList.add('open');
+      const btnDeleteBoard = document.getElementById('btn-menu-delete-board');
+      if (btnDeleteBoard) {
+        btnDeleteBoard.style.display = (!isDirectSharedRoom && currentRoomId !== DEFAULT_ROOM_ID && state.userRole === 'admin') ? '' : 'none';
+      }
+    } else {
+      switchTab('settings');
     }
   }
 
   function closeAdminMenuModal() {
-    document.getElementById('admin-menu-modal').classList.remove('open');
+    const modal = document.getElementById('admin-menu-modal');
+    if (modal) modal.classList.remove('open');
   }
 
   function handleAdminLogout() {
     closeAdminMenuModal();
     setRole('user');
-    showToast('👤 Đã đăng xuất Admin. Đang ở chế độ xem User.', 'info');
+    showToast('Đã đăng xuất Admin. Đang ở chế độ User.', 'info');
   }
 
   function openBackupModal() {
-    document.getElementById('backup-modal').classList.add('open');
+    if (state.userRole !== 'admin') {
+      showToast('Chỉ tài khoản Admin mới có quyền xem sao lưu & khôi phục!', 'warning');
+      openAdminLoginModal();
+      return;
+    }
+    const modal = document.getElementById('backup-modal');
+    if (modal) modal.classList.add('open');
     loadBackupsFromFirebase();
   }
 
   function closeBackupModal() {
-    document.getElementById('backup-modal').classList.remove('open');
+    const modal = document.getElementById('backup-modal');
+    if (modal) modal.classList.remove('open');
   }
 
   // ==========================================================================
@@ -759,12 +928,12 @@
   }
 
   function updateBoardSelectDropdown() {
-    const select = document.getElementById('board-select');
-    if (!select) return;
+    const selects = [
+      document.getElementById('board-select'),
+      document.getElementById('settings-board-select')
+    ].filter(Boolean);
 
     const prevValue = currentRoomId;
-    select.innerHTML = '';
-
     const isAdmin = (state.userRole === 'admin');
 
     // QUY TẮC CỐT LÕI:
@@ -783,28 +952,32 @@
       }
     }
 
-    visibleRooms.forEach(r => {
-      const opt = document.createElement('option');
-      opt.value = r.id;
-      opt.textContent = (r.id === DEFAULT_ROOM_ID) ? r.name : `📋 ${r.name}`;
-      select.appendChild(opt);
+    selects.forEach(select => {
+      select.innerHTML = '';
+      visibleRooms.forEach(r => {
+        const opt = document.createElement('option');
+        opt.value = r.id;
+        opt.textContent = r.name.replace(/^📌\s*/, '');
+        select.appendChild(opt);
+      });
+      select.value = prevValue;
+
+      if (isDirectSharedRoom) {
+        select.disabled = true;
+        select.title = `Bạn đang là Admin của bảng: ${currentRoomName}`;
+      } else {
+        select.disabled = false;
+        select.title = 'Chọn bảng điểm danh để làm việc';
+      }
     });
 
-    select.value = prevValue;
-
-    // Khoá chuyển bảng nếu là Admin của link chia sẻ
-    if (isDirectSharedRoom) {
-      select.disabled = true;
-      select.title = `Bạn đang là Admin của bảng: ${currentRoomName}`;
-    } else {
-      select.disabled = false;
-      select.title = 'Chọn bảng điểm danh để làm việc';
-    }
-
+    const canDeleteBoard = (!isDirectSharedRoom && currentRoomId !== DEFAULT_ROOM_ID && isAdmin);
     const btnDeleteBoard = document.getElementById('btn-menu-delete-board');
-    if (btnDeleteBoard) {
-      btnDeleteBoard.style.display = (!isDirectSharedRoom && currentRoomId !== DEFAULT_ROOM_ID && isAdmin) ? 'block' : 'none';
-    }
+    if (btnDeleteBoard) btnDeleteBoard.style.display = canDeleteBoard ? '' : 'none';
+    const btnSettingsDeleteBoard = document.getElementById('btn-settings-delete-board');
+    if (btnSettingsDeleteBoard) btnSettingsDeleteBoard.style.display = canDeleteBoard ? '' : 'none';
+
+    updateHeaderTitle();
   }
 
   function switchRoom(newRoomId, pushHistory = true) {
@@ -859,7 +1032,10 @@
     const idInp = document.getElementById('board-id-input');
     const previewEl = document.getElementById('board-url-preview');
     if (nameInp) nameInp.value = '';
-    if (idInp) idInp.value = '';
+    if (idInp) {
+      idInp.value = '';
+      delete idInp.dataset.manual;
+    }
     if (previewEl) previewEl.textContent = '...?room=';
     document.getElementById('create-board-modal').classList.add('open');
     if (nameInp) setTimeout(() => nameInp.focus(), 150);
@@ -951,21 +1127,16 @@
     if (noteEl) {
       if (currentRoomId === DEFAULT_ROOM_ID) {
         noteEl.innerHTML = `
-          <div>📌 <strong>Link Chính (Master):</strong> Dành riêng cho Quản Trị Viên (Admin) xem và quản lý tất cả các bảng.</div>
-          <div style="margin-top:0.35rem; color:#b45309;">⚠️ <em>Nếu muốn gửi link cho nhóm khác điểm danh mà không cho họ xem Link Chính, hãy bấm <strong>[➕ Tạo Bảng Mới]</strong> rồi gửi link của bảng đó!</em></div>
+          <div><strong>Link Chính (Master):</strong> Dành cho Quản trị viên (Admin) xem và quản lý tất cả các bảng.</div>
+          <div style="margin-top:6px;">Nếu muốn gửi link cho nhóm khác điểm danh mà không cho xem Link Chính, hãy tạo <strong>Bảng Mới</strong> rồi chia sẻ link bảng đó.</div>
         `;
-        noteEl.style.background = '#fffbeb';
-        noteEl.style.borderColor = '#fef3c7';
-        noteEl.style.color = '#92400e';
+        noteEl.className = 'info-banner warning';
       } else {
         noteEl.innerHTML = `
-          <div>🔒 <strong>Link chia sẻ độc lập:</strong> Người nhận link này chỉ xem và điểm danh bảng <strong>${escapeHtml(currentRoomName)}</strong>.</div>
-          <div style="margin-top:0.35rem;">🛡️ <strong>Bảo mật tuyệt đối:</strong> Người nhận hoàn toàn <strong>KHÔNG xem được Link Chính</strong> hay các bảng khác.</div>
-          <div style="margin-top:0.35rem;">✅ Người nhận không cần mật khẩu để điểm danh.</div>
+          <div><strong>Link chia sẻ độc lập:</strong> Người nhận chỉ xem và điểm danh bảng <strong>${escapeHtml(currentRoomName)}</strong>.</div>
+          <div style="margin-top:6px;">Người nhận không xem được Link Chính hay các bảng khác và không cần mật khẩu để điểm danh.</div>
         `;
-        noteEl.style.background = '#f0fdf4';
-        noteEl.style.borderColor = '#bbf7d0';
-        noteEl.style.color = '#166534';
+        noteEl.className = 'info-banner success';
       }
     }
 
@@ -1050,11 +1221,12 @@
     } catch (e) {}
 
     setupClock();
-    initRole();
     currentRoomId = getRoomIdFromUrl();
+    initRole();
     initRealtimeChannel();
     initFirebase();
     initRoomsRegistry();
+    updateRoleUI();
     loadLocalFallbackData();
     initFirestoreSync();
     setupEventListeners();
@@ -1180,7 +1352,7 @@
     if (btn) {
       btn.className = `btn-check-toggle ${isChecked ? 'checked' : 'unchecked'}`;
       const icon = btn.querySelector('.check-icon');
-      if (icon) icon.textContent = isChecked ? '✅' : '⚪';
+      if (icon) icon.innerHTML = isChecked ? SVG_ICONS.checkDone : SVG_ICONS.checkPending;
       const text = btn.querySelector('.check-text');
       if (text) text.textContent = isChecked ? 'Đã Check' : 'Chưa Check';
     }
@@ -1194,7 +1366,7 @@
 
     const delBtn = tr.querySelector('.btn-delete-row');
     if (delBtn) {
-      delBtn.style.display = (state.userRole === 'admin') ? 'inline-flex' : 'none';
+      delBtn.style.display = (state.userRole === 'admin') ? '' : 'none';
     }
 
     return true;
@@ -1325,8 +1497,6 @@
   // 10. ĐỒNG HỒ & GIAO DIỆN
   // ==========================================================================
   function setupClock() {
-    const timeEl = document.getElementById('clock-time');
-    const dateEl = document.getElementById('clock-date');
     const weekdays = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
 
     function update() {
@@ -1334,13 +1504,20 @@
       const hh = String(now.getHours()).padStart(2, '0');
       const mm = String(now.getMinutes()).padStart(2, '0');
       const ss = String(now.getSeconds()).padStart(2, '0');
-      if (timeEl) timeEl.textContent = `${hh}:${mm}:${ss}`;
+      const timeStr = `${hh}:${mm}:${ss}`;
 
       const dayName = weekdays[now.getDay()];
       const dd = String(now.getDate()).padStart(2, '0');
       const mo = String(now.getMonth() + 1).padStart(2, '0');
       const yy = now.getFullYear();
-      if (dateEl) dateEl.textContent = `${dayName}, ${dd}/${mo}/${yy}`;
+      const dateStr = `${dayName}, ${dd}/${mo}/${yy}`;
+
+      document.querySelectorAll('.js-clock-time').forEach(el => {
+        el.textContent = timeStr;
+      });
+      document.querySelectorAll('.js-clock-date').forEach(el => {
+        el.textContent = dateStr;
+      });
     }
 
     update();
@@ -1379,17 +1556,21 @@
         emptyState.style.display = 'block';
         if (activeList.length === 0) {
           emptyState.innerHTML = `
-            <div class="empty-icon">👥</div>
-            <h3>Bảng "${escapeHtml(currentRoomName)}" Chưa Có Boss Nào</h3>
-            <p>${isAdmin 
-              ? 'Hãy bấm nút <strong>"➕ Thêm Boss"</strong> ở trên để tạo danh sách Boss cho bảng này!' 
+            <div class="empty-icon" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            </div>
+            <h3>Bảng "${escapeHtml(currentRoomName)}" chưa có Boss nào</h3>
+            <p>${isAdmin
+              ? 'Bấm nút <strong>Thêm Boss</strong> ở phía trên để thêm danh sách Boss cho bảng này.'
               : 'Admin chưa thêm danh sách Boss vào bảng này.'}</p>
           `;
         } else {
           emptyState.innerHTML = `
-            <div class="empty-icon">🔍</div>
+            <div class="empty-icon" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            </div>
             <h3>Không tìm thấy Boss phù hợp</h3>
-            <p>Thử tìm kiếm với từ khoá khác hoặc thêm mới Boss.</p>
+            <p>Thử tìm kiếm với từ khoá khác hoặc xoá bộ lọc tìm kiếm.</p>
           `;
         }
       }
@@ -1399,7 +1580,7 @@
     }
 
     if (emptyState) emptyState.style.display = 'none';
-    if (table) table.style.display = 'table';
+    if (table) table.style.display = '';
 
     // KIỂM TRA NẾU CẤU TRÚC DANH SÁCH KHÔNG ĐỔI -> CHỈ CẬP NHẬT TỪNG DÒNG (DIFFING)
     const existingRows = tbody.querySelectorAll('tr[data-boss]');
@@ -1421,10 +1602,12 @@
 
     filtered.forEach((item, index) => {
       const isChecked = Boolean(item.isChecked);
+      const displayTime = isChecked && item.checkTime ? formatDisplayCheckTime(item.checkTime) : '';
+      const rowNum = item.row || (index + 2);
 
       const tr = document.createElement('tr');
       tr.setAttribute('data-boss', item.name);
-      tr.setAttribute('data-row', item.row || (index + 2));
+      tr.setAttribute('data-row', rowNum);
       if (isChecked) {
         tr.classList.add('row-checked');
       }
@@ -1432,21 +1615,21 @@
       tr.innerHTML = `
         <td class="col-stt"><span class="stt-badge">${item.stt || (index + 1)}</span></td>
         <td class="col-boss member-cell">
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
-            <span>${escapeHtml(item.name)}</span>
-            <button type="button" class="btn-delete-row admin-only" style="display:${isAdmin ? 'inline-flex' : 'none'};" data-row="${item.row || (index + 2)}" data-boss="${escapeHtml(item.name)}" title="Admin: Xoá Boss ${escapeHtml(item.name)} khỏi danh sách">🗑️ Xoá</button>
-          </div>
+          <span class="boss-name-text">${escapeHtml(item.name)}</span>
         </td>
         <td class="col-check">
-          <button class="btn-check-toggle ${isChecked ? 'checked' : 'unchecked'}" data-row="${item.row || (index + 2)}" data-boss="${escapeHtml(item.name)}">
-            <span class="check-icon">${isChecked ? '✅' : '⚪'}</span>
+          <button type="button" class="btn-check-toggle ${isChecked ? 'checked' : 'unchecked'}" data-row="${rowNum}" data-boss="${escapeHtml(item.name)}">
+            <span class="check-icon">${isChecked ? SVG_ICONS.checkDone : SVG_ICONS.checkPending}</span>
             <span class="check-text">${isChecked ? 'Đã Check' : 'Chưa Check'}</span>
           </button>
         </td>
         <td class="col-time">
-          <span class="time-badge ${isChecked && item.checkTime ? 'has-time' : 'no-time'}">
-            ${isChecked && item.checkTime ? escapeHtml(formatDisplayCheckTime(item.checkTime)) : '--:--:--'}
-          </span>
+          <div class="time-cell-inner">
+            <span class="time-badge ${displayTime ? 'has-time' : 'no-time'}">
+              ${displayTime ? escapeHtml(displayTime) : '--:--:--'}
+            </span>
+            <button type="button" class="btn-delete-row admin-only" style="display:${isAdmin ? '' : 'none'};" data-row="${rowNum}" data-boss="${escapeHtml(item.name)}" title="Xoá Boss ${escapeHtml(item.name)}" aria-label="Xoá ${escapeHtml(item.name)}">${SVG_ICONS.trash}<span>Xoá</span></button>
+          </div>
         </td>
       `;
 
@@ -1570,15 +1753,15 @@
     const isDedup = chkDedup ? chkDedup.checked : true;
 
     if (lines.length === 1) {
-      previewEl.textContent = `✅ Đã nhận diện 1 Boss: ${lines[0]}`;
-      previewEl.style.color = '#16a34a';
+      previewEl.textContent = `Đã nhận diện 1 Boss: ${lines[0]}`;
+      previewEl.style.color = '#16A34A';
     } else {
       if (isDedup && uniqueSet.size < lines.length) {
-        previewEl.textContent = `📋 Đã nhận diện ${lines.length} dòng ➔ Tự động gộp thành ${uniqueSet.size} Boss duy nhất`;
-        previewEl.style.color = '#4f46e5';
+        previewEl.textContent = `Đã nhận diện ${lines.length} dòng → gộp thành ${uniqueSet.size} Boss duy nhất`;
+        previewEl.style.color = '#2563EB';
       } else {
-        previewEl.textContent = `📋 Đã nhận diện ${lines.length} Boss`;
-        previewEl.style.color = '#4f46e5';
+        previewEl.textContent = `Đã nhận diện ${lines.length} Boss`;
+        previewEl.style.color = '#2563EB';
       }
     }
   }
@@ -1591,7 +1774,7 @@
     document.getElementById('member-form').reset();
     const previewEl = document.getElementById('paste-preview-meta');
     if (previewEl) previewEl.textContent = '';
-    document.getElementById('modal-title').textContent = `➕ Thêm / Dán Danh Sách Boss (${currentRoomName})`;
+    document.getElementById('modal-title').textContent = `Thêm / Dán Danh Sách Boss (${currentRoomName})`;
     document.getElementById('member-modal').classList.add('open');
     const inp = document.getElementById('member-name');
     if (inp) setTimeout(() => inp.focus(), 150);
@@ -1815,16 +1998,22 @@
   // 15. NẠP LẠI DỮ LIỆU TỪ GOOGLE SHEET VÀO FIREBASE
   // ==========================================================================
   async function importFromGoogleSheetToFirebase() {
+    if (state.userRole !== 'admin') {
+      showToast('Chỉ tài khoản Admin mới có quyền nạp dữ liệu từ Google Sheets!', 'warning');
+      openAdminLoginModal();
+      return;
+    }
+
     const sheetUrl = (window.DEFAULT_SHEET_URL || '').trim();
     if (!sheetUrl) {
-      showToast('⚠️ Chưa cấu hình URL Google Sheets!', 'error');
+      showToast('Chưa cấu hình URL Google Sheets!', 'error');
       return;
     }
 
     const btn = document.getElementById('btn-import-sheet-to-firebase');
     if (btn) {
       btn.disabled = true;
-      btn.textContent = '⏳ Đang tải từ Google Sheet...';
+      btn.textContent = 'Đang tải từ Google Sheet...';
     }
 
     try {
@@ -1851,30 +2040,61 @@
         renderTable();
         updateStats();
         createBackupInFirebase('Nạp lại từ Google Sheet');
-        showToast(`✅ Đã nạp thành công ${importedList.length} Boss từ Google Sheet vào Firebase!`, 'success');
+        showToast(`Đã nạp thành công ${importedList.length} Boss từ Google Sheet vào Firebase!`, 'success');
         closeSheetModal();
       } else {
         throw new Error(json.message || 'Không tìm thấy dữ liệu Boss trong sheet');
       }
     } catch (err) {
       console.error('Lỗi nạp từ Sheet:', err);
-      showToast('❌ Lỗi khi nạp từ Google Sheet: ' + err.message, 'error');
+      showToast('Lỗi khi nạp từ Google Sheet: ' + err.message, 'error');
     } finally {
       if (btn) {
         btn.disabled = false;
-        btn.textContent = '📥 Nạp Lại Dữ Liệu Từ Google Sheet Vào Firebase';
+        btn.textContent = 'Nạp Lại Dữ Liệu Từ Google Sheet Vào Firebase';
       }
     }
   }
 
   function openSheetModal() {
+    if (state.userRole !== 'admin') {
+      showToast('Chỉ tài khoản Admin mới có quyền cài đặt Google Sheets!', 'warning');
+      openAdminLoginModal();
+      return;
+    }
     const inp = document.getElementById('sheet-url-input');
     if (inp) inp.value = window.DEFAULT_SHEET_URL || '';
-    document.getElementById('sheet-modal').classList.add('open');
+    const modal = document.getElementById('sheet-modal');
+    if (modal) modal.classList.add('open');
   }
 
   function closeSheetModal() {
-    document.getElementById('sheet-modal').classList.remove('open');
+    const modal = document.getElementById('sheet-modal');
+    if (modal) modal.classList.remove('open');
+  }
+
+  function openFirebaseModal() {
+    if (state.userRole !== 'admin') {
+      showToast('Chỉ tài khoản Admin mới có quyền xem cài đặt Firebase!', 'warning');
+      openAdminLoginModal();
+      return;
+    }
+    const projEl = document.getElementById('firebase-project-input');
+    const colEl = document.getElementById('firebase-collection-input');
+    const docEl = document.getElementById('firebase-doc-input');
+    const docId = (currentRoomId === DEFAULT_ROOM_ID) ? FIRESTORE_BOSS_DOC : `room_${currentRoomId}`;
+
+    if (projEl) projEl.value = DEFAULT_FIREBASE_CONFIG.projectId || '';
+    if (colEl) colEl.value = FIRESTORE_COLLECTION || '';
+    if (docEl) docEl.value = `${docId} (${currentRoomName})`;
+
+    const modal = document.getElementById('firebase-modal');
+    if (modal) modal.classList.add('open');
+  }
+
+  function closeFirebaseModal() {
+    const modal = document.getElementById('firebase-modal');
+    if (modal) modal.classList.remove('open');
   }
 
   // ==========================================================================
@@ -1939,51 +2159,99 @@
   // 17. BẮT SỰ KIỆN GIAO DIỆN
   // ==========================================================================
   function setupEventListeners() {
+    const on = (id, event, handler) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener(event, handler);
+    };
+
+    // Chuyển đổi 2 tab điều hướng: Điểm Danh & Cài Đặt (Desktop + Mobile Bottom Nav)
+    document.querySelectorAll('.nav-tab-btn, .bottom-nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        switchTab(btn.dataset.tab);
+      });
+    });
+
+    // Tìm kiếm BOSS + nút xoá nhanh từ khoá
     const searchInput = document.getElementById('search-input');
-    if (searchInput) searchInput.addEventListener('input', renderTable);
+    const clearSearchBtn = document.getElementById('btn-clear-search');
+    if (searchInput) {
+      searchInput.addEventListener('input', () => {
+        if (clearSearchBtn) {
+          clearSearchBtn.style.display = searchInput.value.length > 0 ? 'inline-flex' : 'none';
+        }
+        renderTable();
+      });
+    }
+    if (clearSearchBtn && searchInput) {
+      clearSearchBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        clearSearchBtn.style.display = 'none';
+        renderTable();
+        searchInput.focus();
+      });
+    }
 
-    document.getElementById('btn-check-all').addEventListener('click', checkAll);
-    document.getElementById('btn-uncheck-all').addEventListener('click', uncheckAll);
-    document.getElementById('btn-copy-uncheck-tags').addEventListener('click', copyUncheckedTags);
+    on('btn-check-all', 'click', checkAll);
+    on('btn-uncheck-all', 'click', uncheckAll);
+    on('btn-copy-uncheck-tags', 'click', copyUncheckedTags);
 
-    // Nút phân quyền góc trên bên phải
-    const btnRoleBadge = document.getElementById('btn-role-badge');
-    if (btnRoleBadge) btnRoleBadge.addEventListener('click', handleRoleBadgeClick);
+    // Nút phân quyền trên Header
+    on('btn-role-badge', 'click', handleRoleBadgeClick);
 
     // Modal Đăng nhập Admin
-    document.getElementById('btn-close-admin-login').addEventListener('click', closeAdminLoginModal);
-    document.getElementById('btn-cancel-admin-login').addEventListener('click', closeAdminLoginModal);
-    document.getElementById('admin-login-form').addEventListener('submit', handleAdminLoginSubmit);
+    on('btn-close-admin-login', 'click', closeAdminLoginModal);
+    on('btn-cancel-admin-login', 'click', closeAdminLoginModal);
+    on('admin-login-form', 'submit', handleAdminLoginSubmit);
 
-    // Modal Menu Admin
-    document.getElementById('btn-close-admin-menu').addEventListener('click', closeAdminMenuModal);
-    document.getElementById('btn-menu-logout').addEventListener('click', handleAdminLogout);
-    document.getElementById('btn-menu-add-boss').addEventListener('click', () => {
+    // Các nút trên Trang Cài Đặt
+    on('btn-settings-admin-login', 'click', openAdminLoginModal);
+    on('btn-settings-logout', 'click', handleAdminLogout);
+    on('btn-settings-add-boss', 'click', openAddModal);
+    on('btn-settings-clear-boss', 'click', clearAllBossList);
+    on('btn-settings-create-board', 'click', openCreateBoardModal);
+    on('btn-settings-delete-board', 'click', handleDeleteCurrentBoard);
+    on('btn-settings-share-board', 'click', openShareBoardModal);
+    on('btn-settings-sheet', 'click', openSheetModal);
+    on('btn-settings-firebase', 'click', openFirebaseModal);
+    on('btn-settings-sync', 'click', syncNowFromFirebase);
+    on('btn-settings-create-backup', 'click', () => {
+      if (state.userRole !== 'admin') {
+        openAdminLoginModal();
+        return;
+      }
+      createBackupInFirebase('Admin sao lưu thủ công', true);
+    });
+    on('btn-settings-open-backups', 'click', openBackupModal);
+    on('btn-settings-export-csv', 'click', exportCSV);
+    on('btn-settings-backup-json', 'click', backupData);
+
+    const settingsBoardSelect = document.getElementById('settings-board-select');
+    if (settingsBoardSelect) {
+      settingsBoardSelect.addEventListener('change', (e) => {
+        switchRoom(e.target.value);
+      });
+    }
+
+    // Modal Menu Admin (tương thích ngược nếu còn tồn tại trong DOM)
+    on('btn-close-admin-menu', 'click', closeAdminMenuModal);
+    on('btn-menu-logout', 'click', handleAdminLogout);
+    on('btn-menu-add-boss', 'click', () => {
       closeAdminMenuModal();
       openAddModal();
     });
-    const btnMenuClearBossList = document.getElementById('btn-menu-clear-boss-list');
-    if (btnMenuClearBossList) {
-      btnMenuClearBossList.addEventListener('click', clearAllBossList);
-    }
-    const btnClearAllBossModal = document.getElementById('btn-clear-all-boss-modal');
-    if (btnClearAllBossModal) {
-      btnClearAllBossModal.addEventListener('click', clearAllBossList);
-    }
-    document.getElementById('btn-menu-open-backups').addEventListener('click', () => {
+    on('btn-menu-clear-boss-list', 'click', clearAllBossList);
+    on('btn-clear-all-boss-modal', 'click', clearAllBossList);
+    on('btn-menu-open-backups', 'click', () => {
       closeAdminMenuModal();
       openBackupModal();
     });
-    document.getElementById('btn-menu-create-backup').addEventListener('click', () => {
+    on('btn-menu-create-backup', 'click', () => {
       createBackupInFirebase('Admin sao lưu thủ công', true);
     });
 
     // Nút trên Toolbar Admin
-    const btnOpenAdd = document.getElementById('btn-open-add-modal');
-    if (btnOpenAdd) btnOpenAdd.addEventListener('click', openAddModal);
-
-    const btnOpenBackup = document.getElementById('btn-open-backup-modal');
-    if (btnOpenBackup) btnOpenBackup.addEventListener('click', openBackupModal);
+    on('btn-open-add-modal', 'click', openAddModal);
+    on('btn-open-backup-modal', 'click', openBackupModal);
 
     // ==========================================
     // SỰ KIỆN QUẢN LÝ BẢNG & CHIA SẺ (MULTI-ROOM)
@@ -1995,19 +2263,13 @@
       });
     }
 
-    const btnShareBoard = document.getElementById('btn-share-board');
-    if (btnShareBoard) btnShareBoard.addEventListener('click', openShareBoardModal);
-
-    const btnOpenCreateBoard = document.getElementById('btn-open-create-board');
-    if (btnOpenCreateBoard) btnOpenCreateBoard.addEventListener('click', openCreateBoardModal);
+    on('btn-share-board', 'click', openShareBoardModal);
+    on('btn-open-create-board', 'click', openCreateBoardModal);
 
     // Modal Tạo Bảng Mới
-    const btnCloseCreateBoard = document.getElementById('btn-close-create-board');
-    if (btnCloseCreateBoard) btnCloseCreateBoard.addEventListener('click', closeCreateBoardModal);
-    const btnCancelCreateBoard = document.getElementById('btn-cancel-create-board');
-    if (btnCancelCreateBoard) btnCancelCreateBoard.addEventListener('click', closeCreateBoardModal);
-    const createBoardForm = document.getElementById('create-board-form');
-    if (createBoardForm) createBoardForm.addEventListener('submit', handleCreateBoardSubmit);
+    on('btn-close-create-board', 'click', closeCreateBoardModal);
+    on('btn-cancel-create-board', 'click', closeCreateBoardModal);
+    on('create-board-form', 'submit', handleCreateBoardSubmit);
 
     const boardNameInput = document.getElementById('board-name-input');
     const boardIdInput = document.getElementById('board-id-input');
@@ -2028,32 +2290,20 @@
     }
 
     // Modal Chia Sẻ Bảng
-    const btnCloseShareBoard = document.getElementById('btn-close-share-board');
-    if (btnCloseShareBoard) btnCloseShareBoard.addEventListener('click', closeShareBoardModal);
-    const btnCloseShareBoardBtn = document.getElementById('btn-close-share-board-btn');
-    if (btnCloseShareBoardBtn) btnCloseShareBoardBtn.addEventListener('click', closeShareBoardModal);
-    const btnCopyModalUrl = document.getElementById('btn-copy-modal-url');
-    if (btnCopyModalUrl) btnCopyModalUrl.addEventListener('click', copyShareUrlFromModal);
+    on('btn-close-share-board', 'click', closeShareBoardModal);
+    on('btn-close-share-board-btn', 'click', closeShareBoardModal);
+    on('btn-copy-modal-url', 'click', copyShareUrlFromModal);
 
-    // Các nút trong Menu Quản Trị
-    const btnMenuCreateBoard = document.getElementById('btn-menu-create-board');
-    if (btnMenuCreateBoard) {
-      btnMenuCreateBoard.addEventListener('click', () => {
-        closeAdminMenuModal();
-        openCreateBoardModal();
-      });
-    }
-    const btnMenuShareBoard = document.getElementById('btn-menu-share-board');
-    if (btnMenuShareBoard) {
-      btnMenuShareBoard.addEventListener('click', () => {
-        closeAdminMenuModal();
-        openShareBoardModal();
-      });
-    }
-    const btnMenuDeleteBoard = document.getElementById('btn-menu-delete-board');
-    if (btnMenuDeleteBoard) {
-      btnMenuDeleteBoard.addEventListener('click', handleDeleteCurrentBoard);
-    }
+    // Các nút trong Menu Quản Trị (tương thích ngược)
+    on('btn-menu-create-board', 'click', () => {
+      closeAdminMenuModal();
+      openCreateBoardModal();
+    });
+    on('btn-menu-share-board', 'click', () => {
+      closeAdminMenuModal();
+      openShareBoardModal();
+    });
+    on('btn-menu-delete-board', 'click', handleDeleteCurrentBoard);
 
     // Bắt sự kiện back/forward trình duyệt để chuyển phòng mượt mà
     window.addEventListener('popstate', () => {
@@ -2063,78 +2313,92 @@
       }
     });
 
+    // Cập nhật trạng thái kết nối mạng
+    window.addEventListener('online', () => updateConnectionUI(isFirebaseReady ? 'online' : 'offline'));
+    window.addEventListener('offline', () => updateConnectionUI('offline'));
+
     // Modal Sao lưu & Khôi phục
-    document.getElementById('btn-close-backup-modal').addEventListener('click', closeBackupModal);
-    document.getElementById('btn-close-backup-modal-btn').addEventListener('click', closeBackupModal);
-    document.getElementById('btn-create-backup-now').addEventListener('click', () => {
+    on('btn-close-backup-modal', 'click', closeBackupModal);
+    on('btn-close-backup-modal-btn', 'click', closeBackupModal);
+    on('btn-create-backup-now', 'click', () => {
       createBackupInFirebase('Admin sao lưu thủ công', true).then(loadBackupsFromFirebase);
     });
-    document.getElementById('btn-refresh-backups').addEventListener('click', loadBackupsFromFirebase);
+    on('btn-refresh-backups', 'click', loadBackupsFromFirebase);
 
     // Modal Thêm Boss (Hỗ trợ dán hàng loạt)
-    document.getElementById('btn-close-modal').addEventListener('click', closeModal);
-    document.getElementById('btn-cancel-modal').addEventListener('click', closeModal);
-    document.getElementById('member-form').addEventListener('submit', handleSaveMember);
+    on('btn-close-modal', 'click', closeModal);
+    on('btn-cancel-modal', 'click', closeModal);
+    on('member-form', 'submit', handleSaveMember);
 
     const memberNameInp = document.getElementById('member-name');
     if (memberNameInp) {
       memberNameInp.addEventListener('input', updatePastePreview);
       memberNameInp.addEventListener('paste', () => setTimeout(updatePastePreview, 50));
     }
-    const chkDedup = document.getElementById('chk-dedup-boss');
-    if (chkDedup) {
-      chkDedup.addEventListener('change', updatePastePreview);
-    }
+    on('chk-dedup-boss', 'change', updatePastePreview);
 
     // Modal Xoá Boss
-    document.getElementById('btn-close-delete-modal').addEventListener('click', closeDeleteModal);
-    document.getElementById('btn-cancel-delete').addEventListener('click', closeDeleteModal);
-    document.getElementById('btn-confirm-delete').addEventListener('click', confirmDeleteMember);
+    on('btn-close-delete-modal', 'click', closeDeleteModal);
+    on('btn-cancel-delete', 'click', closeDeleteModal);
+    on('btn-confirm-delete', 'click', confirmDeleteMember);
 
-    // Modal Sheet Config
-    const btnOpenSheet = document.getElementById('btn-open-sheet-modal');
-    if (btnOpenSheet) btnOpenSheet.addEventListener('click', openSheetModal);
-    document.getElementById('btn-close-sheet-modal').addEventListener('click', closeSheetModal);
-    document.getElementById('btn-close-sheet-modal-btn').addEventListener('click', closeSheetModal);
+    // Modal Sheet Config & Firebase Config
+    on('btn-open-sheet-modal', 'click', openSheetModal);
+    on('btn-close-sheet-modal', 'click', closeSheetModal);
+    on('btn-close-sheet-modal-btn', 'click', closeSheetModal);
+    on('btn-import-sheet-to-firebase', 'click', importFromGoogleSheetToFirebase);
 
-    const btnImport = document.getElementById('btn-import-sheet-to-firebase');
-    if (btnImport) btnImport.addEventListener('click', importFromGoogleSheetToFirebase);
+    on('btn-close-firebase-modal', 'click', closeFirebaseModal);
+    on('btn-close-firebase-modal-btn', 'click', closeFirebaseModal);
 
-    document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
-    document.getElementById('btn-backup-data').addEventListener('click', backupData);
+    on('btn-export-csv', 'click', exportCSV);
+    on('btn-backup-data', 'click', backupData);
+
+    const closeAllModals = () => {
+      closeModal();
+      closeDeleteModal();
+      closeSheetModal();
+      closeFirebaseModal();
+      closeAdminLoginModal();
+      closeAdminMenuModal();
+      closeBackupModal();
+      closeCreateBoardModal();
+      closeShareBoardModal();
+    };
 
     window.addEventListener('click', (e) => {
       if (e.target.classList.contains('modal-backdrop')) {
-        closeModal();
-        closeDeleteModal();
-        closeSheetModal();
-        closeAdminLoginModal();
-        closeAdminMenuModal();
-        closeBackupModal();
-        closeCreateBoardModal();
-        closeShareBoardModal();
+        closeAllModals();
+      }
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeAllModals();
       }
     });
 
     const tbody = document.getElementById('attendance-table-body');
-    tbody.addEventListener('click', (e) => {
-      const checkBtn = e.target.closest('.btn-check-toggle');
-      if (checkBtn) {
-        toggleCheck(checkBtn.dataset.row, checkBtn.dataset.boss);
-        return;
-      }
+    if (tbody) {
+      tbody.addEventListener('click', (e) => {
+        const checkBtn = e.target.closest('.btn-check-toggle');
+        if (checkBtn) {
+          toggleCheck(checkBtn.dataset.row, checkBtn.dataset.boss);
+          return;
+        }
 
-      const tagBtn = e.target.closest('.btn-tag');
-      if (tagBtn) {
-        copyToClipboard(tagBtn.dataset.tag, tagBtn);
-        return;
-      }
+        const tagBtn = e.target.closest('.btn-tag');
+        if (tagBtn) {
+          copyToClipboard(tagBtn.dataset.tag, tagBtn);
+          return;
+        }
 
-      const deleteBtn = e.target.closest('.btn-delete-row');
-      if (deleteBtn) {
-        promptDeleteMember(deleteBtn.dataset.row, deleteBtn.dataset.boss);
-      }
-    });
+        const deleteBtn = e.target.closest('.btn-delete-row');
+        if (deleteBtn) {
+          promptDeleteMember(deleteBtn.dataset.row, deleteBtn.dataset.boss);
+        }
+      });
+    }
   }
 
   // ==========================================================================
@@ -2148,22 +2412,15 @@
 
     const toast = document.createElement('div');
     toast.className = `toast ${type}`;
-
-    let icon = 'ℹ️';
-    if (type === 'success') icon = '✅';
-    if (type === 'error') icon = '⚠️';
-    if (type === 'warning') icon = '📢';
-
-    toast.innerHTML = `<span>${icon}</span><span>${escapeHtml(message)}</span>`;
+    toast.textContent = String(message || '').replace(/^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\s]+/u, '').trim() || String(message || '');
     container.appendChild(toast);
 
     setTimeout(() => {
       toast.style.opacity = '0';
-      toast.style.transform = 'translateY(10px)';
-      toast.style.transition = 'all 0.25s ease';
+      toast.style.transition = 'opacity 0.2s ease';
       setTimeout(() => {
         if (toast.parentNode) toast.parentNode.removeChild(toast);
-      }, 250);
+      }, 200);
     }, 2800);
   }
 

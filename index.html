@@ -2,19 +2,20 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="description" content="Hệ thống điểm danh danh sách BOSS, đồng bộ trực tiếp hai chiều với Firebase Cloud Firestore.">
-  <title>LINK ĐIỂM DANH BOSS</title>
+  <meta name="theme-color" content="#FFFFFF">
+  <title>Bảng Điểm Danh BOSS</title>
 
   <!-- Open Graph / Zalo / LINE / Facebook Meta Tags -->
   <meta property="og:type" content="website">
-  <meta property="og:title" content="LINK ĐIỂM DANH BOSS">
-  <meta property="og:site_name" content="LINK ĐIỂM DANH BOSS">
+  <meta property="og:title" content="Bảng Điểm Danh BOSS">
+  <meta property="og:site_name" content="Bảng Điểm Danh BOSS">
   <meta property="og:description" content="Hệ thống điểm danh danh sách BOSS, đồng bộ trực tiếp hai chiều với Firebase Cloud Firestore.">
 
   <!-- Twitter Meta Tags -->
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="LINK ĐIỂM DANH BOSS">
+  <meta name="twitter:title" content="Bảng Điểm Danh BOSS">
   <meta name="twitter:description" content="Hệ thống điểm danh danh sách BOSS, đồng bộ trực tiếp hai chiều với Firebase Cloud Firestore.">
 
   <!-- Chống lưu đệm trình duyệt để đảm bảo đồng bộ tức thì giữa các thiết bị -->
@@ -24,8 +25,8 @@
 
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
   <script>
     // Dọn dẹp triệt để mọi cờ cũ để không bao giờ bị redirect nhầm sang ?room=
@@ -39,462 +40,850 @@
     } catch (e) {}
   </script>
 
-  <link rel="stylesheet" href="style.css?v=20261203_fix_toggle">
+  <link rel="stylesheet" href="style.css?v=20261203_minimal_v2">
 </head>
 <body>
-  <div class="app-container">
-    <!-- HEADER -->
-    <header class="app-header">
+  <!-- HEADER -->
+  <header class="app-header">
+    <div class="header-inner">
       <div class="header-brand">
-        <div class="brand-icon">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1 class="brand-title">Bảng Điểm Danh BOSS</h1>
+          <span class="brand-board-pill" id="header-board-pill" style="display: none;"></span>
+        </div>
+      </div>
+
+      <!-- DESKTOP NAVIGATION (CHỈ 2 TAB: ĐIỂM DANH & CÀI ĐẶT) -->
+      <nav class="desktop-nav" aria-label="Điều hướng chính">
+        <button type="button" class="nav-tab-btn active" data-tab="attendance" id="desktop-nav-attendance">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M9 11l3 3L22 4"></path>
             <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
           </svg>
-        </div>
-        <div>
-          <h1 class="brand-title">Bảng Điểm Danh BOSS</h1>
-          <p class="brand-subtitle">Đồng bộ hai chiều với Firebase Cloud Firestore • Copy tag @MãNV 1 chạm</p>
-        </div>
-      </div>
+          <span>Điểm Danh</span>
+        </button>
+        <button type="button" class="nav-tab-btn" data-tab="settings" id="desktop-nav-settings">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span>Cài Đặt</span>
+        </button>
+      </nav>
 
+      <!-- HEADER META: TRẠNG THÁI + ĐỒNG HỒ (DESKTOP) + TÀI KHOẢN -->
       <div class="header-meta">
-        <!-- Live Google Sheet Sync Status (ẨN THEO YÊU CẦU) -->
-        <div class="cloud-status-badge" id="sheet-status-badge" style="display: none !important;">
-          <span class="status-dot online" id="status-dot"></span>
-          <span class="status-text" id="status-text">Google Sheet: Đã Kết Nối</span>
+        <!-- Trạng thái kết nối nhỏ gọn -->
+        <div class="conn-status-group" title="Trạng thái kết nối Firebase và Google Sheets">
+          <span class="conn-pill" id="header-fb-pill" title="Firebase Cloud Firestore">
+            <span class="status-dot connecting" id="header-fb-dot"></span>
+            <span class="conn-label">Firebase</span>
+          </span>
+          <span class="conn-pill" id="header-sheet-pill" title="Google Sheets Backup">
+            <span class="status-dot online" id="header-sheet-dot"></span>
+            <span class="conn-label">Sheets</span>
+          </span>
         </div>
 
-        <button class="btn btn-secondary btn-sm" id="btn-sync-now" style="display: none !important;">
-          🔄 Đồng Bộ
-        </button>
-
-        <button class="btn btn-secondary btn-sm" id="btn-open-sheet-modal" style="display: none !important;">
-          ⚙️ Cài Đặt Sheet
-        </button>
-
-        <div class="realtime-clock">
-          <span class="clock-time" id="clock-time">00:00:00</span>
-          <span class="clock-date" id="clock-date">Thứ Tư, 09/09/2026</span>
+        <!-- Đồng hồ & Ngày tháng (Desktop) -->
+        <div class="header-clock" aria-label="Thời gian hiện tại">
+          <span class="clock-time js-clock-time" id="clock-time">00:00:00</span>
+          <span class="clock-date js-clock-date" id="clock-date">Đang tải...</span>
         </div>
 
-        <!-- Role Badge (Chỉ hiển thị 1 góc bên phải phía trên 'user' or 'admin') -->
-        <button class="role-badge-btn user" id="btn-role-badge" title="Tài khoản hiện tại (Bấm để đăng nhập Admin)">
-          <span class="role-badge-icon" id="role-badge-icon">👤</span>
-          <span class="role-badge-text" id="role-badge-text">user</span>
+        <!-- Tài khoản đang đăng nhập -->
+        <button type="button" class="role-badge-btn user" id="btn-role-badge" title="Tài khoản hiện tại (Bấm để đăng nhập Admin)">
+          <span class="role-badge-icon" id="role-badge-icon" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+          </span>
+          <span class="role-badge-text" id="role-badge-text">User</span>
         </button>
       </div>
-    </header>
+    </div>
+  </header>
 
-    <!-- BỘ CHỌN BẢNG & CHIA SẺ DANH SÁCH RIÊNG BIỆT (CHỈ ADMIN MỚI NHÌN THẤY) -->
-    <section class="board-bar admin-only" id="board-bar" style="display: none;">
-      <div class="board-selector-wrap">
-        <span class="board-label">📋 Danh Sách:</span>
-        <select id="board-select" class="board-select" title="Chọn bảng điểm danh để làm việc">
-          <option value="default">📌 Bảng Chính (Mặc định)</option>
-        </select>
+  <div class="app-container">
+    <!-- ====================================================================== -->
+    <!-- TAB 1: TRANG ĐIỂM DANH                                                  -->
+    <!-- ====================================================================== -->
+    <section class="app-view active" id="view-attendance" aria-label="Trang Điểm Danh">
+      <!-- 1. KHU VỰC NGÀY GIỜ (MOBILE & TABLET) -->
+      <div class="datetime-bar" aria-label="Ngày giờ hiện tại">
+        <div class="datetime-left">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+          <span class="datetime-date js-clock-date">Đang tải...</span>
+        </div>
+        <div class="datetime-right">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          <span class="datetime-time js-clock-time">00:00:00</span>
+        </div>
       </div>
 
-      <div class="board-actions">
-        <button type="button" class="btn btn-secondary btn-sm" id="btn-share-board" title="Lấy link chia sẻ bảng này cho nhóm khác">
-          🔗 Chia Sẻ Link
-        </button>
+      <!-- 2. QUẢN LÝ BẢNG DANH SÁCH (CHỈ ADMIN MỚI NHÌN THẤY - BẢO TOÀN PHÂN QUYỀN) -->
+      <section class="board-bar admin-only" id="board-bar" style="display: none;">
+        <div class="board-selector-wrap">
+          <label for="board-select" class="board-label">Danh sách</label>
+          <select id="board-select" class="board-select" title="Chọn bảng điểm danh để làm việc">
+            <option value="default">Bảng Chính (Mặc định)</option>
+          </select>
+        </div>
 
-        <button type="button" class="btn btn-primary btn-sm admin-only" id="btn-open-create-board" style="display: none;" title="Admin: Tạo bảng danh sách Boss mới">
-          ➕ Bảng Mới
-        </button>
-      </div>
+        <div class="board-actions">
+          <button type="button" class="btn btn-secondary" id="btn-share-board" title="Lấy link chia sẻ bảng này cho nhóm khác">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+            </svg>
+            <span>Chia Sẻ Link</span>
+          </button>
+
+          <button type="button" class="btn btn-primary admin-only" id="btn-open-create-board" style="display: none;" title="Admin: Tạo bảng danh sách Boss mới">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>Bảng Mới</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- MAIN ATTENDANCE CARD -->
+      <main class="panel-card">
+        <!-- 3. TÌM KIẾM & CÁC NÚT THAO TÁC -->
+        <div class="panel-toolbar">
+          <div class="search-box">
+            <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              type="search"
+              id="search-input"
+              class="search-input"
+              placeholder="Tìm kiếm BOSS hoặc @MãNV..."
+              autocomplete="off"
+              aria-label="Tìm kiếm BOSS"
+            >
+            <button type="button" class="search-clear-btn" id="btn-clear-search" aria-label="Xoá từ khoá tìm kiếm" style="display: none;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+
+          <div class="toolbar-actions">
+            <button type="button" class="btn btn-primary" id="btn-check-all">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              <span>Check Tất Cả</span>
+            </button>
+
+            <button type="button" class="btn btn-secondary" id="btn-uncheck-all" title="Bỏ check toàn bộ">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="1 4 1 10 7 10"></polyline>
+                <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+              </svg>
+              <span>Bỏ Check</span>
+            </button>
+
+            <button type="button" class="btn btn-soft-primary" id="btn-copy-uncheck-tags" title="Copy danh sách @tag của các Boss chưa điểm danh">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              <span>Copy Tag Chưa Check</span>
+            </button>
+
+            <button type="button" class="btn btn-success admin-only" id="btn-open-add-modal" style="display: none;" title="Admin: Thêm Boss mới vào danh sách">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+              <span>Thêm Boss</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 4. DANH SÁCH BOSS (TABLE TRÊN DESKTOP / COMPACT ROWS TRÊN MOBILE) -->
+        <div class="table-wrap">
+          <table class="attendance-table" id="attendance-table">
+            <thead>
+              <tr>
+                <th class="col-stt">STT</th>
+                <th class="col-boss" id="th-name-column">BOSS</th>
+                <th class="col-check">CHECK</th>
+                <th class="col-time" id="th-time-column">TIME</th>
+              </tr>
+            </thead>
+            <tbody id="attendance-table-body">
+              <!-- Render tự động từ app.js -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- TRẠNG THÁI TRỐNG -->
+        <div class="empty-state" id="empty-state" style="display: none;">
+          <div class="empty-icon" aria-hidden="true">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </div>
+          <h3>Không tìm thấy Boss phù hợp</h3>
+          <p>Thử tìm kiếm với từ khoá khác hoặc thêm mới Boss.</p>
+        </div>
+
+        <!-- 6. CHỨC NĂNG BỔ SUNG: XUẤT CSV & SAO LƯU JSON -->
+        <div class="table-footer-bar">
+          <span class="footer-sync-note">Đồng bộ trực tiếp với Firebase Cloud Firestore</span>
+          <div class="footer-export-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-export-csv">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span>Xuất CSV</span>
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-backup-data">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                <polyline points="7 3 7 8 15 8"></polyline>
+              </svg>
+              <span>Sao Lưu JSON</span>
+            </button>
+          </div>
+        </div>
+      </main>
     </section>
 
-    <!-- CHỈ LẤY DANH SÁCH BOSS (ĐÃ ẨN TAB CHUYỂN ĐỔI THEO YÊU CẦU) -->
-
-    <!-- STATS SUMMARY (ẨN THEO YÊU CẦU) -->
-    <section class="stats-grid" style="display: none;">
-      <div class="stat-card total">
-        <div class="stat-content">
-          <span class="stat-label">Tổng Danh Sách</span>
-          <span class="stat-value" id="stat-total">0</span>
+    <!-- ====================================================================== -->
+    <!-- TAB 2: TRANG CÀI ĐẶT                                                    -->
+    <!-- ====================================================================== -->
+    <section class="app-view" id="view-settings" aria-label="Trang Cài Đặt">
+      <div class="settings-container">
+        <div class="settings-page-header">
+          <h2 class="settings-page-title">Cài Đặt</h2>
+          <p class="settings-page-subtitle">Quản lý tài khoản, bảng điểm danh, dữ liệu và trạng thái hệ thống</p>
         </div>
-        <div class="stat-icon" id="stat-category-icon">👥</div>
-      </div>
 
-      <div class="stat-card checked">
-        <div class="stat-content">
-          <span class="stat-label">Đã Điểm Danh</span>
-          <span class="stat-value" id="stat-checked">0</span>
-        </div>
-        <div class="stat-icon">✅</div>
-      </div>
-
-      <div class="stat-card unchecked">
-        <div class="stat-content">
-          <span class="stat-label">Chưa Điểm Danh</span>
-          <span class="stat-value" id="stat-unchecked">0</span>
-        </div>
-        <div class="stat-icon">⏳</div>
-      </div>
-
-      <div class="stat-card rate">
-        <div class="stat-content">
-          <span class="stat-label">Tiến Độ Chuyên Cần</span>
-          <span class="stat-value" id="stat-rate">0%</span>
-        </div>
-        <div class="stat-icon">📈</div>
-      </div>
-    </section>
-
-    <!-- MAIN PANEL -->
-    <main class="panel-card">
-      <!-- Toolbar Controls: 3 nút trên 1 hàng ngang duy nhất -->
-      <div class="panel-toolbar">
-        <div class="toolbar-actions">
-          <button class="btn btn-primary" id="btn-check-all">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
-            Check Tất Cả
-          </button>
-
-          <button class="btn btn-secondary" id="btn-uncheck-all" title="Bỏ check toàn bộ">
-            🔄 Bỏ Check
-          </button>
-
-          <button class="btn btn-warning" id="btn-copy-uncheck-tags" title="Copy danh sách @tag của các Boss chưa điểm danh để nhắc nhở trên Zalo">
-            📢 Copy Tag Chưa Check
-          </button>
-
-          <!-- NÚT DÀNH RIÊNG CHO ADMIN (ẨN MẶC ĐỊNH CHO USER) -->
-          <button class="btn btn-success admin-only" id="btn-open-add-modal" style="display: none;" title="Admin: Thêm Boss mới vào danh sách Firebase">
-            ➕ Thêm Boss
-          </button>
-        </div>
-      </div>
-
-      <!-- BẢNG ĐIỂM DANH CHÍNH -->
-      <div class="table-responsive">
-        <table class="attendance-table" id="attendance-table">
-          <thead>
-            <tr>
-              <th class="col-stt">STT</th>
-              <th class="col-boss" id="th-name-column">BOSS</th>
-              <th class="col-check">CHECK</th>
-              <th class="col-time" id="th-time-column">TIME</th>
-            </tr>
-          </thead>
-          <tbody id="attendance-table-body">
-            <!-- Render tự động từ Javascript & Google Sheets -->
-          </tbody>
-        </table>
-      </div>
-
-      <!-- Khi không tìm thấy kết quả -->
-      <div class="empty-state" id="empty-state" style="display: none;">
-        <div class="empty-icon">🔍</div>
-        <h3>Không tìm thấy Boss phù hợp</h3>
-        <p>Thử tìm kiếm với từ khoá khác hoặc thêm mới Boss.</p>
-      </div>
-
-      <!-- FOOTER ACTIONS: XUẤT CSV & SAO LƯU (ẨN THEO YÊU CẦU) -->
-      <div class="table-footer-actions" style="display: none;">
-        <div class="footer-left">
-          <button class="btn btn-secondary btn-sm" id="btn-export-csv">
-            📊 Xuất File Excel (CSV)
-          </button>
-          <button class="btn btn-secondary btn-sm" id="btn-backup-data">
-            💾 Sao Lưu Dữ Liệu (JSON)
-          </button>
-        </div>
-        <div class="footer-right">
-          <span class="text-muted small">Dữ liệu được liên kết và đồng bộ trực tiếp với file Google Sheet của bạn.</span>
-        </div>
-      </div>
-    </main>
-
-    <!-- MODAL THÊM / DÁN DANH SÁCH BOSS (HỖ TRỢ DÁN HÀNG LOẠT) -->
-    <div class="modal-backdrop" id="member-modal">
-      <div class="modal-dialog modal-dialog-md">
-        <div class="modal-header">
-          <h3 class="modal-title" id="modal-title">➕ Thêm / Dán Danh Sách Boss</h3>
-          <button class="modal-close" id="btn-close-modal">&times;</button>
-        </div>
-        <form id="member-form">
-          <div class="modal-body">
-            <div class="form-group mb-2">
-              <label for="member-name">Nhập hoặc Dán danh sách Boss <span class="required">*</span></label>
-              <textarea id="member-name" class="form-control" rows="8" placeholder="Dán danh sách Boss vào đây (mỗi Boss một dòng)...&#10;Ví dụ:&#10;Sơn_21707&#10;Thùy_32266&#10;Duyên_41119" required style="font-family: inherit; font-size: 0.875rem; line-height: 1.5; resize: vertical;"></textarea>
-              <div id="paste-preview-meta" style="font-size: 0.8rem; color: #4f46e5; font-weight: 700; margin-top: 0.25rem; min-height: 1.25rem;"></div>
-              <small class="form-hint">Hỗ trợ dán từ Excel, Sheets, Zalo. Cú pháp chuẩn: <code>Tên_MãNV</code> (tự động sinh tag <code>@MãNV</code>)</small>
+        <!-- NHÓM 1: TÀI KHOẢN -->
+        <div class="settings-group">
+          <div class="settings-group-title">Tài khoản</div>
+          <div class="settings-card">
+            <div class="settings-row settings-row-static">
+              <div class="settings-row-icon blue">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+              </div>
+              <div class="settings-row-content">
+                <div class="settings-row-title" id="settings-account-name">Tài khoản User</div>
+                <div class="settings-row-desc" id="settings-account-desc">Chế độ điểm danh thông thường • Không cần mật khẩu</div>
+              </div>
+              <span class="settings-pill neutral" id="settings-role-pill">User</span>
             </div>
 
-            <div class="form-group mb-2" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.65rem 0.85rem;">
-              <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; font-weight: 600; cursor: pointer; margin-bottom: 0.45rem; color: #1e293b;">
-                <input type="checkbox" id="chk-dedup-boss" checked>
-                <span>Tự động gộp / lọc trùng lặp (Mỗi Boss 1 dòng)</span>
-              </label>
+            <button type="button" class="settings-row user-only" id="btn-settings-admin-login">
+              <div class="settings-row-icon blue">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+              </div>
+              <div class="settings-row-content">
+                <div class="settings-row-title">Đăng nhập quyền Admin</div>
+                <div class="settings-row-desc">Mở khoá quản lý BOSS, tạo bảng, chia sẻ và khôi phục sao lưu</div>
+              </div>
+              <svg class="settings-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </button>
 
-              <div style="display: flex; gap: 1.25rem; font-size: 0.835rem;">
-                <label style="display: flex; align-items: center; gap: 0.35rem; font-weight: normal; cursor: pointer;">
-                  <input type="radio" name="add-mode" value="append" checked>
-                  <span>Thêm tiếp vào danh sách</span>
-                </label>
-                <label style="display: flex; align-items: center; gap: 0.35rem; font-weight: normal; cursor: pointer;">
-                  <input type="radio" name="add-mode" value="replace">
-                  <span style="color: #dc2626; font-weight: 700;">Thay thế danh sách cũ</span>
-                </label>
+            <div class="settings-row settings-row-static admin-only" style="display: none;">
+              <div class="settings-row-icon success">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                </svg>
+              </div>
+              <div class="settings-row-content">
+                <div class="settings-row-title">Vai trò: Quản trị viên (Admin)</div>
+                <div class="settings-row-desc" id="settings-admin-scope">Toàn quyền quản trị danh sách BOSS và sao lưu Firebase</div>
+              </div>
+              <span class="settings-pill primary">Admin</span>
+            </div>
+
+            <button type="button" class="settings-row danger admin-only" id="btn-settings-logout" style="display: none;">
+              <div class="settings-row-icon danger">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                  <polyline points="16 17 21 12 16 7"></polyline>
+                  <line x1="21" y1="12" x2="9" y2="12"></line>
+                </svg>
+              </div>
+              <div class="settings-row-content">
+                <div class="settings-row-title">Đăng xuất Admin</div>
+                <div class="settings-row-desc">Chuyển phiên hiện tại về chế độ User</div>
+              </div>
+              <svg class="settings-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- NHÓM 2: QUẢN LÝ (CHỈ HIỂN THỊ CHO ADMIN) -->
+        <div class="settings-group admin-only" style="display: none;">
+          <div class="settings-group-title">Quản lý</div>
+          <div class="settings-card">
+            <button type="button" class="settings-row" id="btn-settings-add-boss">
+              <div class="settings-row-icon blue">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="8.5" cy="7" r="4"></circle>
+                  <line x1="20" y1="8" x2="20" y2="14"></line>
+                  <line x1="23" y1="11" x2="17" y2="11"></line>
+                </svg>
+              </div>
+              <div class="settings-row-content">
+                <div class="settings-row-title">Quản lý & Thêm danh sách BOSS</div>
+                <div class="settings-row-desc">Thêm từng người hoặc dán danh sách hàng loạt vào bảng hiện tại</div>
+              </div>
+              <svg class="settings-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </button>
+
+            <button type="button" class="settings-row danger" id="btn-settings-clear-boss">
+              <div class="settings-row-icon danger">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="3 6 5 6 21 6"></polyline>
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                </svg>
+              </div>
+              <div class="settings-row-content">
+                <div class="settings-row-title">Xoá toàn bộ danh sách BOSS</div>
+                <div class="settings-row-desc">Tự động lưu bản sao lưu vĩnh viễn trước khi xoá trắng bảng hiện tại</div>
+              </div>
+              <svg class="settings-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </button>
+
+            <!-- Quản lý các bảng danh sách -->
+            <div class="settings-row settings-row-board">
+              <div class="settings-row-top">
+                <div class="settings-row-icon blue">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="7" height="7"></rect>
+                    <rect x="14" y="3" width="7" height="7"></rect>
+                    <rect x="14" y="14" width="7" height="7"></rect>
+                    <rect x="3" y="14" width="7" height="7"></rect>
+                  </svg>
+                </div>
+                <div class="settings-row-content">
+                  <div class="settings-row-title">Quản lý các bảng danh sách</div>
+                  <div class="settings-row-desc">Chuyển đổi, tạo bảng mới hoặc xoá bảng phụ đang xem</div>
+                </div>
+              </div>
+              <div class="settings-board-controls">
+                <select id="settings-board-select" class="board-select" aria-label="Chọn bảng danh sách">
+                  <option value="default">Bảng Chính (Mặc định)</option>
+                </select>
+                <div class="settings-board-btns">
+                  <button type="button" class="btn btn-primary btn-sm" id="btn-settings-create-board">Tạo Bảng Mới</button>
+                  <button type="button" class="btn btn-danger-outline btn-sm" id="btn-settings-delete-board" style="display: none;">Xoá Bảng Này</button>
+                </div>
+              </div>
+            </div>
+
+            <button type="button" class="settings-row" id="btn-settings-share-board">
+              <div class="settings-row-icon blue">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                </svg>
+              </div>
+              <div class="settings-row-content">
+                <div class="settings-row-title">Chia sẻ link bảng</div>
+                <div class="settings-row-desc" id="settings-share-board-desc">Sao chép đường dẫn truy cập bảng hiện tại</div>
+              </div>
+              <svg class="settings-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- NHÓM 3: DỮ LIỆU -->
+        <div class="settings-group">
+          <div class="settings-group-title">Dữ liệu</div>
+          <div class="settings-card">
+            <button type="button" class="settings-row admin-only" id="btn-settings-sheet" style="display: none;">
+              <div class="settings-row-icon success">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                  <line x1="3" y1="9" x2="21" y2="9"></line>
+                  <line x1="3" y1="15" x2="21" y2="15"></line>
+                  <line x1="9" y1="3" x2="9" y2="21"></line>
+                </svg>
+              </div>
+              <div class="settings-row-content">
+                <div class="settings-row-title">Cài đặt Google Sheets</div>
+                <div class="settings-row-desc">Xem cấu hình Apps Script và nạp lại danh sách từ trang tính</div>
+              </div>
+              <svg class="settings-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </button>
+
+            <button type="button" class="settings-row admin-only" id="btn-settings-firebase" style="display: none;">
+              <div class="settings-row-icon blue">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+                  <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+                  <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+                </svg>
+              </div>
+              <div class="settings-row-content">
+                <div class="settings-row-title">Cài đặt Firebase</div>
+                <div class="settings-row-desc">Xem thông tin dự án Cloud Firestore và tài liệu đang đồng bộ</div>
+              </div>
+              <svg class="settings-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </button>
+
+            <button type="button" class="settings-row" id="btn-settings-sync">
+              <div class="settings-row-icon blue">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="23 4 23 10 17 10"></polyline>
+                  <polyline points="1 20 1 14 7 14"></polyline>
+                  <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                </svg>
+              </div>
+              <div class="settings-row-content">
+                <div class="settings-row-title">Đồng bộ dữ liệu</div>
+                <div class="settings-row-desc">Làm mới dữ liệu điểm danh thời gian thực từ máy chủ Firebase</div>
+              </div>
+              <svg class="settings-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </button>
+
+            <button type="button" class="settings-row admin-only" id="btn-settings-create-backup" style="display: none;">
+              <div class="settings-row-icon blue">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                  <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                  <polyline points="7 3 7 8 15 8"></polyline>
+                </svg>
+              </div>
+              <div class="settings-row-content">
+                <div class="settings-row-title">Sao lưu dữ liệu lên Firebase</div>
+                <div class="settings-row-desc">Tạo mốc sao lưu vĩnh viễn ngay cho bảng hiện tại</div>
+              </div>
+              <svg class="settings-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </button>
+
+            <button type="button" class="settings-row admin-only" id="btn-settings-open-backups" style="display: none;">
+              <div class="settings-row-icon blue">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+              </div>
+              <div class="settings-row-content">
+                <div class="settings-row-title">Lịch sử sao lưu và khôi phục</div>
+                <div class="settings-row-desc">Xem tất cả bản sao lưu vĩnh viễn và khôi phục bằng 1 chạm</div>
+              </div>
+              <svg class="settings-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </button>
+
+            <div class="settings-row settings-row-export">
+              <div class="settings-row-top">
+                <div class="settings-row-icon neutral">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                  </svg>
+                </div>
+                <div class="settings-row-content">
+                  <div class="settings-row-title">Xuất dữ liệu</div>
+                  <div class="settings-row-desc">Tải báo cáo Excel (CSV) hoặc tệp sao lưu cục bộ (JSON)</div>
+                </div>
+              </div>
+              <div class="settings-export-btns">
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-settings-export-csv">Xuất Excel / CSV</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-settings-backup-json">Sao lưu JSON</button>
               </div>
             </div>
           </div>
-          <div class="modal-footer" style="justify-content: space-between; flex-wrap: wrap;">
-            <button type="button" class="btn btn-danger-outline btn-sm" id="btn-clear-all-boss-modal" title="Xoá toàn bộ danh sách Boss trong bảng hiện tại">
-              🗑️ Xoá Trắng Danh Sách
-            </button>
-            <div style="display: flex; gap: 0.5rem;">
-              <button type="button" class="btn btn-secondary" id="btn-cancel-modal">Huỷ Bỏ</button>
-              <button type="submit" class="btn btn-primary" id="btn-save-member">Lưu Danh Sách</button>
-            </div>
-          </div>
-        </form>
-      </div>
-    </div>
+        </div>
 
-    <!-- MODAL XÁC NHẬN XOÁ -->
-    <div class="modal-backdrop" id="delete-modal">
-      <div class="modal-dialog modal-dialog-sm">
-        <div class="modal-header">
-          <h3 class="modal-title text-danger">Xác Nhận Xoá</h3>
-          <button class="modal-close" id="btn-close-delete-modal">&times;</button>
-        </div>
-        <div class="modal-body">
-          <p>Bạn có chắc muốn xoá người này khỏi danh sách:</p>
-          <p class="delete-store-highlight" id="delete-member-name">...</p>
-          <p class="text-muted small">Thao tác này sẽ xoá BOSS khỏi hệ thống Firebase Cloud Firestore.</p>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" id="btn-cancel-delete">Huỷ</button>
-          <button type="button" class="btn btn-danger" id="btn-confirm-delete">Xoá Ngay</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- MODAL CẤU HÌNH FIREBASE & DỮ LIỆU -->
-    <div class="modal-backdrop" id="sheet-modal">
-      <div class="modal-dialog">
-        <div class="modal-header">
-          <h3 class="modal-title">🔥 Cơ Sở Dữ Liệu Firebase Cloud Firestore</h3>
-          <button class="modal-close" id="btn-close-sheet-modal">&times;</button>
-        </div>
-        <div class="modal-body">
-          <div class="form-group mb-3">
-            <label>Dự Án Firebase (Project ID):</label>
-            <input type="text" class="form-control" value="crm-43751-71e4b (diemdanh_system / boss_attendance)" readonly>
-          </div>
-          <div class="form-group mb-3">
-            <label>Trạng Thái Lưu Trữ:</label>
-            <div style="font-size:0.85rem; font-weight:600; color:#16a34a; padding:8px 12px; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px;">
-              🟢 Đang lưu trữ và đồng bộ Realtime trên Firebase Cloud Firestore
-            </div>
-          </div>
-          <div class="form-group mb-3">
-            <label>Google Trang Tính Dự Phòng (Google Sheet):</label>
-            <input type="url" id="sheet-url-input" class="form-control" readonly>
-            <small class="form-hint">Dùng khi bạn muốn nạp lại danh sách gốc từ trang tính vào Firebase.</small>
-          </div>
-          <div class="form-group mb-2">
-            <button type="button" class="btn btn-secondary" id="btn-import-sheet-to-firebase" style="width: 100%; justify-content: center;">
-              📥 Nạp Lại Dữ Liệu Từ Google Sheet Vào Firebase
-            </button>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-primary" id="btn-close-sheet-modal-btn">Đã Hiểu</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- MODAL ĐĂNG NHẬP QUẢN TRỊ (ADMIN) -->
-    <div class="modal-backdrop" id="admin-login-modal">
-      <div class="modal-dialog modal-dialog-sm">
-        <div class="modal-header">
-          <h3 class="modal-title">🔐 Đăng Nhập Quản Trị (Admin)</h3>
-          <button class="modal-close" id="btn-close-admin-login">&times;</button>
-        </div>
-        <form id="admin-login-form">
-          <div class="modal-body">
-            <p class="text-muted small mb-3">Tài khoản User không cần mật khẩu. Vui lòng nhập mật khẩu Admin để có toàn quyền thêm danh sách BOSS và khôi phục dữ liệu:</p>
-            <div class="form-group mb-3">
-              <label for="admin-password-input">Mật khẩu Admin <span class="required">*</span></label>
-              <input type="password" id="admin-password-input" class="form-control" placeholder="Nhập mật khẩu quản trị..." required autocomplete="current-password">
-            </div>
-          </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-secondary" id="btn-cancel-admin-login">Huỷ Bỏ</button>
-            <button type="submit" class="btn btn-primary" id="btn-submit-admin-login">Đăng Nhập Admin</button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- MODAL MENU ADMIN THAO TÁC NHANH -->
-    <div class="modal-backdrop" id="admin-menu-modal">
-      <div class="modal-dialog modal-dialog-sm">
-        <div class="modal-header">
-          <h3 class="modal-title">👑 Bảng Điều Khiển Admin</h3>
-          <button class="modal-close" id="btn-close-admin-menu">&times;</button>
-        </div>
-        <div class="modal-body">
-          <div class="admin-status-box mb-3">
-            <div class="admin-badge-pill">👑 Tài khoản: <strong>ADMIN</strong></div>
-            <p class="small text-muted mb-0">Bạn có toàn quyền thêm/xoá danh sách BOSS và khôi phục dữ liệu sao lưu vĩnh viễn trên Firebase.</p>
-          </div>
-          <div class="admin-menu-actions">
-            <button type="button" class="btn btn-primary admin-menu-btn" id="btn-menu-add-boss">
-              ➕ Thêm Boss Mới Vào Danh Sách
-            </button>
-            <button type="button" class="btn btn-danger-outline admin-menu-btn" id="btn-menu-clear-boss-list">
-              🗑️ Xoá Danh Sách Boss Hiện Tại
-            </button>
-            <button type="button" class="btn btn-purple admin-menu-btn" id="btn-menu-open-backups">
-              🕒 Lịch Sử Sao Lưu & Khôi Phục (Firebase)
-            </button>
-            <button type="button" class="btn btn-secondary admin-menu-btn" id="btn-menu-create-backup">
-              💾 Tạo Bản Sao Lưu Ngay
-            </button>
-            <button type="button" class="btn btn-secondary admin-menu-btn" id="btn-menu-create-board">
-              ➕ Tạo Bảng Danh Sách Boss Mới
-            </button>
-            <button type="button" class="btn btn-secondary admin-menu-btn" id="btn-menu-share-board">
-              🔗 Sao Chép Link Chia Sẻ Bảng
-            </button>
-            <button type="button" class="btn btn-danger-outline admin-menu-btn" id="btn-menu-delete-board" style="display: none;">
-              🗑️ Xoá Bảng Này Khỏi Hệ Thống
-            </button>
-            <button type="button" class="btn btn-danger admin-menu-btn" id="btn-menu-logout">
-              🚪 Đăng Xuất (Chuyển Về Quyền User)
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- MODAL LỊCH SỬ SAO LƯU & KHÔI PHỤC FIREBASE -->
-    <div class="modal-backdrop" id="backup-modal">
-      <div class="modal-dialog modal-dialog-md">
-        <div class="modal-header">
-          <h3 class="modal-title">🕒 Lịch Sử Sao Lưu & Khôi Phục (Firebase Cloud)</h3>
-          <button class="modal-close" id="btn-close-backup-modal">&times;</button>
-        </div>
-        <div class="modal-body">
-          <div class="backup-header-toolbar">
-            <div class="backup-note">
-              <span>🛡️ Dữ liệu của <strong id="backup-current-board-name">Bảng Chính</strong> được lưu trữ <strong>vĩnh viễn trên Firebase</strong>. Admin khôi phục lại chỉ cần <strong>1 click chuột</strong>.</span>
-            </div>
-            <div class="backup-actions-bar">
-              <button type="button" class="btn btn-primary btn-sm" id="btn-create-backup-now">
-                💾 Tạo Bản Sao Lưu Ngay
-              </button>
-              <button type="button" class="btn btn-secondary btn-sm" id="btn-refresh-backups">
-                🔄 Làm Mới
-              </button>
-            </div>
-          </div>
-          <div class="backup-list" id="backup-items-list">
-            <!-- Render danh sách bản sao lưu từ Firebase -->
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" id="btn-close-backup-modal-btn">Đóng</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- MODAL TẠO BẢNG BOSS MỚI -->
-    <div class="modal-backdrop" id="create-board-modal">
-      <div class="modal-dialog modal-dialog-sm">
-        <div class="modal-header">
-          <h3 class="modal-title">➕ Tạo Bảng Boss Mới</h3>
-          <button class="modal-close" id="btn-close-create-board">&times;</button>
-        </div>
-        <form id="create-board-form">
-          <div class="modal-body">
-            <p class="text-muted small mb-3">Tạo một bảng điểm danh độc lập với danh sách Boss riêng để gửi link cho nhóm khác.</p>
-            
-            <div class="form-group mb-3">
-              <label for="board-name-input">Tên Bảng / Tên Nhóm <span class="required">*</span></label>
-              <input type="text" id="board-name-input" class="form-control" placeholder="Ví dụ: Team Game A, Ca Tối, Nhóm 2..." required autocomplete="off">
-            </div>
-
-            <div class="form-group mb-3">
-              <label for="board-id-input">Mã Phòng (Link chia sẻ) <span class="required">*</span></label>
-              <input type="text" id="board-id-input" class="form-control" placeholder="Ví dụ: team-game-a" required autocomplete="off">
-              <small class="form-hint">Mã URL: <code id="board-url-preview">...?room=team-game-a</code></small>
-            </div>
-
-            <div class="form-group mb-2">
-              <label>Dữ liệu khởi tạo:</label>
-              <div style="display:flex; flex-direction:column; gap:0.45rem; font-size:0.875rem; margin-top:0.25rem;">
-                <label style="display:flex; align-items:center; gap:0.5rem; font-weight:normal; cursor:pointer;">
-                  <input type="radio" name="board-init-type" value="empty" checked>
-                  <span>Bảng trống (Admin tự thêm danh sách Boss mới)</span>
-                </label>
-                <label style="display:flex; align-items:center; gap:0.5rem; font-weight:normal; cursor:pointer;">
-                  <input type="radio" name="board-init-type" value="clone">
-                  <span>Sao chép danh sách Boss từ bảng hiện tại</span>
-                </label>
+        <!-- NHÓM 4: HỆ THỐNG -->
+        <div class="settings-group">
+          <div class="settings-group-title">Hệ thống</div>
+          <div class="settings-card">
+            <div class="settings-row settings-row-static">
+              <div class="settings-row-icon success">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+                  <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
+                  <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+                  <line x1="12" y1="20" x2="12.01" y2="20"></line>
+                </svg>
               </div>
+              <div class="settings-row-content">
+                <div class="settings-row-title">Trạng thái Firebase</div>
+                <div class="settings-row-desc" id="sys-firebase-detail">Project: crm-43751-71e4b • Cloud Firestore</div>
+              </div>
+              <span class="settings-pill neutral" id="sys-firebase-status">Đang kết nối</span>
+            </div>
+
+            <div class="settings-row settings-row-static">
+              <div class="settings-row-icon success">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                  <line x1="16" y1="13" x2="8" y2="13"></line>
+                  <line x1="16" y1="17" x2="8" y2="17"></line>
+                </svg>
+              </div>
+              <div class="settings-row-content">
+                <div class="settings-row-title">Trạng thái Google Sheets</div>
+                <div class="settings-row-desc" id="sys-sheet-detail">Apps Script Web App dự phòng</div>
+              </div>
+              <span class="settings-pill success" id="sys-sheet-status">Đã cấu hình</span>
+            </div>
+
+            <div class="settings-row settings-row-static">
+              <div class="settings-row-icon neutral">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="16" x2="12" y2="12"></line>
+                  <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                </svg>
+              </div>
+              <div class="settings-row-content">
+                <div class="settings-row-title">Thông tin phiên bản</div>
+                <div class="settings-row-desc">CRM Điểm Danh BOSS • Minimal Clean UI</div>
+              </div>
+              <span class="settings-pill neutral">v2.0</span>
             </div>
           </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-secondary" id="btn-cancel-create-board">Huỷ Bỏ</button>
-            <button type="submit" class="btn btn-primary" id="btn-submit-create-board">Tạo & Mở Bảng</button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- MODAL CHIA SẺ BẢNG ĐIỂM DANH -->
-    <div class="modal-backdrop" id="share-board-modal">
-      <div class="modal-dialog modal-dialog-sm">
-        <div class="modal-header">
-          <h3 class="modal-title">🔗 Chia Sẻ Bảng Điểm Danh</h3>
-          <button class="modal-close" id="btn-close-share-board">&times;</button>
-        </div>
-        <div class="modal-body">
-          <p class="text-muted small mb-2">Gửi đường link này cho các thành viên để họ cùng điểm danh danh sách Boss của bảng này:</p>
-          
-          <div class="form-group mb-3">
-            <label>Bảng đang chọn:</label>
-            <div id="share-modal-board-name" style="font-weight:700; color:var(--primary); font-size:1.05rem;">Bảng Chính (Mặc định)</div>
-          </div>
-
-          <div class="form-group mb-3">
-            <label for="share-modal-url-input">Link truy cập trực tiếp:</label>
-            <div style="display:flex; gap:0.5rem;">
-              <input type="text" id="share-modal-url-input" class="form-control" readonly style="font-size:0.8rem; background:#f8fafc; font-family:monospace; user-select:all;">
-              <button type="button" class="btn btn-primary" id="btn-copy-modal-url" style="white-space:nowrap;">
-                📋 Copy
-              </button>
-            </div>
-          </div>
-
-          <div id="share-modal-note-box" style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:0.75rem; font-size:0.8rem; color:#166534; line-height:1.5;">
-            <div>✅ <strong>Người nhận không cần mật khẩu:</strong> Mở link lên là xem và điểm danh được ngay.</div>
-            <div style="margin-top:0.35rem;">🛡️ <strong>Bảo mật:</strong> Link chia sẻ chỉ xem được bảng này, hoàn toàn không xem được Link Chính.</div>
-            <div style="margin-top:0.35rem;">👑 <strong>Link Chính:</strong> Xem được tất cả các bảng trong hệ thống.</div>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" id="btn-close-share-board-btn">Đóng</button>
         </div>
       </div>
-    </div>
-
-    <!-- TOAST THÔNG BÁO -->
-    <div class="toast-container" id="toast-container"></div>
+    </section>
   </div>
+
+  <!-- ====================================================================== -->
+  <!-- MOBILE BOTTOM NAVIGATION (CHỈ 2 TAB: ĐIỂM DANH & CÀI ĐẶT)              -->
+  <!-- ====================================================================== -->
+  <nav class="bottom-nav" aria-label="Điều hướng di động">
+    <button type="button" class="bottom-nav-btn active" data-tab="attendance" id="mobile-nav-attendance">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 11l3 3L22 4"></path>
+        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+      </svg>
+      <span>Điểm Danh</span>
+    </button>
+    <button type="button" class="bottom-nav-btn" data-tab="settings" id="mobile-nav-settings">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"></circle>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+      </svg>
+      <span>Cài Đặt</span>
+    </button>
+  </nav>
+
+  <!-- ====================================================================== -->
+  <!-- MODALS (BẢO TOÀN 100% ID & LOGIC HIỆN TẠI)                             -->
+  <!-- ====================================================================== -->
+
+  <!-- MODAL THÊM / DÁN DANH SÁCH BOSS -->
+  <div class="modal-backdrop" id="member-modal">
+    <div class="modal-dialog modal-dialog-md">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modal-title">Thêm / Dán Danh Sách Boss</h3>
+        <button type="button" class="modal-close" id="btn-close-modal" aria-label="Đóng">&times;</button>
+      </div>
+      <form id="member-form" class="modal-form">
+        <div class="modal-body">
+          <div class="form-group mb-3">
+            <label for="member-name">Nhập hoặc Dán danh sách Boss <span class="required">*</span></label>
+            <textarea id="member-name" class="form-control" rows="7" placeholder="Dán danh sách Boss vào đây (mỗi Boss một dòng)...&#10;Ví dụ:&#10;Sơn_21707&#10;Thùy_32266&#10;Duyên_41119" required></textarea>
+            <div id="paste-preview-meta" class="paste-preview-meta"></div>
+            <small class="form-hint">Hỗ trợ dán từ Excel, Sheets, Zalo. Cú pháp chuẩn: <code>Tên_MãNV</code> (tự động sinh tag <code>@MãNV</code>).</small>
+          </div>
+
+          <div class="option-box">
+            <label class="checkbox-label">
+              <input type="checkbox" id="chk-dedup-boss" checked>
+              <span>Tự động gộp / lọc trùng lặp (Mỗi Boss 1 dòng)</span>
+            </label>
+
+            <div class="radio-row">
+              <label class="radio-label">
+                <input type="radio" name="add-mode" value="append" checked>
+                <span>Thêm tiếp vào danh sách</span>
+              </label>
+              <label class="radio-label danger-text">
+                <input type="radio" name="add-mode" value="replace">
+                <span>Thay thế danh sách cũ</span>
+              </label>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer modal-footer-between">
+          <button type="button" class="btn btn-danger-outline btn-sm" id="btn-clear-all-boss-modal" title="Xoá toàn bộ danh sách Boss trong bảng hiện tại">
+            Xoá Trắng Danh Sách
+          </button>
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-secondary" id="btn-cancel-modal">Huỷ Bỏ</button>
+            <button type="submit" class="btn btn-primary" id="btn-save-member">Lưu Danh Sách</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL XÁC NHẬN XOÁ BOSS -->
+  <div class="modal-backdrop" id="delete-modal">
+    <div class="modal-dialog modal-dialog-sm">
+      <div class="modal-header">
+        <h3 class="modal-title text-danger">Xác Nhận Xoá</h3>
+        <button type="button" class="modal-close" id="btn-close-delete-modal" aria-label="Đóng">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">Bạn có chắc muốn xoá người này khỏi danh sách?</p>
+        <p class="delete-store-highlight" id="delete-member-name">...</p>
+        <p class="text-muted small">Thao tác này sẽ xoá BOSS khỏi hệ thống Firebase Cloud Firestore.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="btn-cancel-delete">Huỷ</button>
+        <button type="button" class="btn btn-danger" id="btn-confirm-delete">Xoá Ngay</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CẤU HÌNH GOOGLE SHEETS -->
+  <div class="modal-backdrop" id="sheet-modal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title">Cài Đặt Google Sheets</h3>
+        <button type="button" class="modal-close" id="btn-close-sheet-modal" aria-label="Đóng">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group mb-3">
+          <label for="sheet-url-input">Google Apps Script Web App URL</label>
+          <input type="url" id="sheet-url-input" class="form-control mono-input" readonly>
+          <small class="form-hint">Cấu hình cố định trong hệ thống để nạp lại danh sách gốc từ Google Sheets vào Firebase.</small>
+        </div>
+        <div class="info-banner success mb-3">
+          <span>Google Sheets dự phòng đã sẵn sàng. Dữ liệu chính vẫn đồng bộ thời gian thực qua Firebase.</span>
+        </div>
+        <button type="button" class="btn btn-primary btn-block" id="btn-import-sheet-to-firebase">
+          Nạp Lại Dữ Liệu Từ Google Sheet Vào Firebase
+        </button>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="btn-close-sheet-modal-btn">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL THÔNG TIN FIREBASE (CHỈ ĐỌC - BẢO TOÀN CONFIG) -->
+  <div class="modal-backdrop" id="firebase-modal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title">Cấu Hình Firebase Cloud Firestore</h3>
+        <button type="button" class="modal-close" id="btn-close-firebase-modal" aria-label="Đóng">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="info-banner success mb-3" id="firebase-modal-status-box">
+          <span>Đang lưu trữ và đồng bộ hai chiều Realtime trên Firebase Cloud Firestore.</span>
+        </div>
+        <div class="form-group mb-3">
+          <label for="firebase-project-input">Project ID</label>
+          <input type="text" id="firebase-project-input" class="form-control mono-input" value="crm-43751-71e4b" readonly>
+        </div>
+        <div class="form-group mb-3">
+          <label for="firebase-collection-input">Collection</label>
+          <input type="text" id="firebase-collection-input" class="form-control mono-input" value="diemdanh_system" readonly>
+        </div>
+        <div class="form-group mb-2">
+          <label for="firebase-doc-input">Document hiện tại</label>
+          <input type="text" id="firebase-doc-input" class="form-control mono-input" value="boss_attendance" readonly>
+          <small class="form-hint">Cấu hình được khoá chỉ đọc để đảm bảo an toàn dữ liệu và cơ chế đồng bộ hiện tại.</small>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" id="btn-close-firebase-modal-btn">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL ĐĂNG NHẬP QUẢN TRỊ (ADMIN) -->
+  <div class="modal-backdrop" id="admin-login-modal">
+    <div class="modal-dialog modal-dialog-sm">
+      <div class="modal-header">
+        <h3 class="modal-title">Đăng Nhập Admin</h3>
+        <button type="button" class="modal-close" id="btn-close-admin-login" aria-label="Đóng">&times;</button>
+      </div>
+      <form id="admin-login-form" class="modal-form">
+        <div class="modal-body">
+          <p class="text-muted small mb-3">Tài khoản User không cần mật khẩu. Nhập mật khẩu Admin để quản lý danh sách BOSS, bảng điểm danh và khôi phục dữ liệu.</p>
+          <div class="form-group">
+            <label for="admin-password-input">Mật khẩu Admin <span class="required">*</span></label>
+            <input type="password" id="admin-password-input" class="form-control" placeholder="Nhập mật khẩu quản trị..." required autocomplete="current-password">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="btn-cancel-admin-login">Huỷ Bỏ</button>
+          <button type="submit" class="btn btn-primary" id="btn-submit-admin-login">Đăng Nhập</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL LỊCH SỬ SAO LƯU & KHÔI PHỤC FIREBASE -->
+  <div class="modal-backdrop" id="backup-modal">
+    <div class="modal-dialog modal-dialog-md">
+      <div class="modal-header">
+        <h3 class="modal-title">Lịch Sử Sao Lưu & Khôi Phục</h3>
+        <button type="button" class="modal-close" id="btn-close-backup-modal" aria-label="Đóng">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="backup-header-toolbar">
+          <div class="backup-note">
+            Dữ liệu của <strong id="backup-current-board-name">Bảng Chính</strong> được lưu vĩnh viễn trên Firebase. Khôi phục lại bằng 1 chạm.
+          </div>
+          <div class="backup-actions-bar">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-create-backup-now">Tạo Bản Sao Lưu</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-refresh-backups">Làm Mới</button>
+          </div>
+        </div>
+        <div class="backup-list" id="backup-items-list">
+          <!-- Render danh sách bản sao lưu từ Firebase -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="btn-close-backup-modal-btn">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL TẠO BẢNG BOSS MỚI -->
+  <div class="modal-backdrop" id="create-board-modal">
+    <div class="modal-dialog modal-dialog-sm">
+      <div class="modal-header">
+        <h3 class="modal-title">Tạo Bảng Boss Mới</h3>
+        <button type="button" class="modal-close" id="btn-close-create-board" aria-label="Đóng">&times;</button>
+      </div>
+      <form id="create-board-form" class="modal-form">
+        <div class="modal-body">
+          <p class="text-muted small mb-3">Tạo một bảng điểm danh độc lập với danh sách Boss riêng để gửi link cho nhóm khác.</p>
+
+          <div class="form-group mb-3">
+            <label for="board-name-input">Tên Bảng / Tên Nhóm <span class="required">*</span></label>
+            <input type="text" id="board-name-input" class="form-control" placeholder="Ví dụ: Team Game A, Ca Tối, Nhóm 2..." required autocomplete="off">
+          </div>
+
+          <div class="form-group mb-3">
+            <label for="board-id-input">Mã Phòng (Link chia sẻ) <span class="required">*</span></label>
+            <input type="text" id="board-id-input" class="form-control" placeholder="Ví dụ: team-game-a" required autocomplete="off">
+            <small class="form-hint">Mã URL: <code id="board-url-preview">...?room=team-game-a</code></small>
+          </div>
+
+          <div class="form-group">
+            <label>Dữ liệu khởi tạo</label>
+            <div class="radio-stack">
+              <label class="radio-label">
+                <input type="radio" name="board-init-type" value="empty" checked>
+                <span>Bảng trống (Admin tự thêm danh sách Boss mới)</span>
+              </label>
+              <label class="radio-label">
+                <input type="radio" name="board-init-type" value="clone">
+                <span>Sao chép danh sách Boss từ bảng hiện tại</span>
+              </label>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="btn-cancel-create-board">Huỷ Bỏ</button>
+          <button type="submit" class="btn btn-primary" id="btn-submit-create-board">Tạo & Mở Bảng</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL CHIA SẺ BẢNG ĐIỂM DANH -->
+  <div class="modal-backdrop" id="share-board-modal">
+    <div class="modal-dialog modal-dialog-sm">
+      <div class="modal-header">
+        <h3 class="modal-title">Chia Sẻ Bảng Điểm Danh</h3>
+        <button type="button" class="modal-close" id="btn-close-share-board" aria-label="Đóng">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted small mb-3">Gửi đường dẫn này cho các thành viên để cùng điểm danh danh sách Boss của bảng này.</p>
+
+        <div class="form-group mb-3">
+          <label>Bảng đang chọn</label>
+          <div id="share-modal-board-name" class="share-board-highlight">Bảng Chính (Mặc định)</div>
+        </div>
+
+        <div class="form-group mb-3">
+          <label for="share-modal-url-input">Link truy cập trực tiếp</label>
+          <div class="input-action-row">
+            <input type="text" id="share-modal-url-input" class="form-control mono-input" readonly>
+            <button type="button" class="btn btn-primary" id="btn-copy-modal-url">Copy</button>
+          </div>
+        </div>
+
+        <div id="share-modal-note-box" class="info-banner success">
+          <div>Người nhận mở link lên là xem và điểm danh được ngay, không cần mật khẩu.</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="btn-close-share-board-btn">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST THÔNG BÁO -->
+  <div class="toast-container" id="toast-container" role="status" aria-live="polite"></div>
 
   <!-- Firebase Cloud Firestore SDK (Realtime Cloud Database) -->
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
-  <script src="firebase-config.js?v=20261203_fix_toggle"></script>
-  <script src="sheet-config.js?v=20261203_fix_toggle"></script>
-  <script src="app.js?v=20261203_fix_toggle"></script>
+  <script src="firebase-config.js?v=20261203_minimal_v2"></script>
+  <script src="sheet-config.js?v=20261203_minimal_v2"></script>
+  <script src="app.js?v=20261203_minimal_v2"></script>
 </body>
 </html>
