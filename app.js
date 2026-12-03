@@ -92,14 +92,27 @@
   const DEFAULT_ROOM_ID = 'default';
   const DEFAULT_ROOM_NAME = 'Bảng Chính (Mặc định)';
 
-  // Crisp inline SVG icons (Minimal Clean UI)
+  // Crisp inline SVG icons (Match Design Reference 01)
   const SVG_ICONS = {
-    checkDone: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>',
-    checkPending: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle></svg>',
-    user: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>',
-    admin: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>',
+    checkDone: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>',
+    checkPending: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle></svg>',
+    user: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>',
+    admin: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>',
     trash: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>'
   };
+
+  function formatTimeBadgeHtml(rawTime, isChecked) {
+    if (!isChecked || !rawTime) return '--:--:--';
+    const full = formatDisplayCheckTime(rawTime);
+    if (!full) return '--:--:--';
+    const parts = full.split('||');
+    if (parts.length >= 2) {
+      const hm = parts[0].trim();
+      const dt = parts.slice(1).join('||').trim();
+      return `<span class="time-hm">${escapeHtml(hm)}</span><span class="time-date-suffix"> || ${escapeHtml(dt)}</span>`;
+    }
+    return `<span class="time-hm">${escapeHtml(full)}</span>`;
+  }
 
   let currentRoomId = DEFAULT_ROOM_ID;
   let currentRoomName = DEFAULT_ROOM_NAME;
@@ -1361,7 +1374,8 @@
     if (timeBadge) {
       const displayTime = isChecked && item.checkTime ? formatDisplayCheckTime(item.checkTime) : '';
       timeBadge.className = `time-badge ${displayTime ? 'has-time' : 'no-time'}`;
-      timeBadge.textContent = displayTime ? displayTime : '--:--:--';
+      timeBadge.innerHTML = formatTimeBadgeHtml(item.checkTime, isChecked);
+      timeBadge.title = displayTime || 'Chưa điểm danh';
     }
 
     const delBtn = tr.querySelector('.btn-delete-row');
@@ -1510,10 +1524,17 @@
       const dd = String(now.getDate()).padStart(2, '0');
       const mo = String(now.getMonth() + 1).padStart(2, '0');
       const yy = now.getFullYear();
-      const dateStr = `${dayName}, ${dd}/${mo}/${yy}`;
+      const dateOnlyStr = `${dd}/${mo}/${yy}`;
+      const dateStr = `${dayName}, ${dateOnlyStr}`;
 
       document.querySelectorAll('.js-clock-time').forEach(el => {
         el.textContent = timeStr;
+      });
+      document.querySelectorAll('.js-clock-weekday').forEach(el => {
+        el.textContent = dayName;
+      });
+      document.querySelectorAll('.js-clock-date-num').forEach(el => {
+        el.textContent = dateOnlyStr;
       });
       document.querySelectorAll('.js-clock-date').forEach(el => {
         el.textContent = dateStr;
@@ -1625,8 +1646,8 @@
         </td>
         <td class="col-time">
           <div class="time-cell-inner">
-            <span class="time-badge ${displayTime ? 'has-time' : 'no-time'}">
-              ${displayTime ? escapeHtml(displayTime) : '--:--:--'}
+            <span class="time-badge ${displayTime ? 'has-time' : 'no-time'}" title="${escapeHtml(displayTime || 'Chưa điểm danh')}">
+              ${formatTimeBadgeHtml(item.checkTime, isChecked)}
             </span>
             <button type="button" class="btn-delete-row admin-only" style="display:${isAdmin ? '' : 'none'};" data-row="${rowNum}" data-boss="${escapeHtml(item.name)}" title="Xoá Boss ${escapeHtml(item.name)}" aria-label="Xoá ${escapeHtml(item.name)}">${SVG_ICONS.trash}<span>Xoá</span></button>
           </div>

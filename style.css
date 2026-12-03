@@ -1,26 +1,32 @@
 /* ==========================================================================
-   CRM ĐIỂM DANH BOSS — MINIMAL CLEAN DESIGN SYSTEM (WHITE & BLUE)
-   No Gradients • No Glassmorphism • Mobile-First SaaS
+   CRM ĐIỂM DANH BOSS — DESIGN REFERENCE 01 (WHITE & ROYAL BLUE #0756D9)
+   No Gradients • No Glassmorphism • Clean Horizontal Rows • Mobile-First
    ========================================================================== */
 
 :root {
-  /* Core Palette */
-  --primary: #2563EB;
-  --primary-dark: #1E40AF;
-  --primary-soft: #EFF6FF;
-  --primary-border: #BFDBFE;
+  /* Core Brand Palette (Match Reference 01) */
+  --brand-blue: #0756D9;
+  --brand-blue-dark: #0645B0;
+  --brand-blue-tint: #EEF4FF;
+  --brand-blue-tint-border: #E1ECFF;
+  --brand-blue-active: #DCE8FF;
 
-  --bg-page: #F5F7FB;
+  --orange: #F59300;
+  --orange-dark: #DC8300;
+
+  --bg-page: #FFFFFF;
+  --bg-desktop: #F5F7FB;
   --bg-surface: #FFFFFF;
-  --bg-subtle: #F8FAFC;
+  --bg-subtle: #F5F7FA;
 
   --success: #16A34A;
   --success-dark: #15803D;
-  --success-soft: #F0FDF4;
+  --success-pill-bg: #DCFCE7;
   --success-border: #BBF7D0;
 
   --danger: #EF4444;
   --danger-dark: #DC2626;
+  --danger-pill-bg: #FEE2E2;
   --danger-soft: #FEF2F2;
   --danger-border: #FECACA;
 
@@ -32,22 +38,22 @@
   --text-secondary: #64748B;
   --text-muted: #94A3B8;
 
-  --border: #E2E8F0;
-  --border-strong: #CBD5E1;
+  --border: #E5E7EB;
+  --border-light: #EEF2F7;
+  --border-strong: #D1D5DB;
 
-  /* Geometry & Elevation */
   --radius-sm: 10px;
   --radius-md: 12px;
-  --radius-lg: 14px;
+  --radius-lg: 16px;
   --radius-full: 9999px;
 
   --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.1);
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.12);
 
-  --header-height-desktop: 64px;
-  --header-height-mobile: 56px;
-  --bottom-nav-height: 62px;
+  --header-height-desktop: 68px;
+  --header-height-mobile: 76px;
+  --bottom-nav-height: 74px;
 }
 
 /* Reset */
@@ -65,9 +71,9 @@ html {
 
 body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background-color: var(--bg-page);
+  background-color: var(--bg-desktop);
   color: var(--text-primary);
-  line-height: 1.5;
+  line-height: 1.45;
   min-height: 100vh;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
@@ -78,7 +84,7 @@ button, input, select, textarea {
   font-family: inherit;
 }
 
-/* Role-based Visibility */
+/* Role Visibility */
 body:not(.is-admin) .admin-only {
   display: none !important;
 }
@@ -88,19 +94,19 @@ body.is-admin .user-only {
 }
 
 /* ==========================================================================
-   HEADER (STICKY TOP BAR)
+   1. HEADER XANH DƯƠNG #0756D9
    ========================================================================== */
 .app-header {
   position: sticky;
   top: 0;
   z-index: 100;
-  background-color: var(--bg-surface);
-  border-bottom: 1px solid var(--border);
-  box-shadow: var(--shadow-xs);
+  background-color: var(--brand-blue);
+  color: #FFFFFF;
+  padding-top: env(safe-area-inset-top, 0px);
 }
 
 .header-inner {
-  max-width: 980px;
+  max-width: 960px;
   margin: 0 auto;
   padding: 0 20px;
   height: var(--header-height-desktop);
@@ -113,17 +119,17 @@ body.is-admin .user-only {
 .header-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
-  flex-shrink: 1;
+  flex: 1;
 }
 
 .brand-logo {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-sm);
-  background-color: var(--primary);
-  color: #FFFFFF;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background-color: #FFFFFF;
+  color: var(--brand-blue);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -138,10 +144,10 @@ body.is-admin .user-only {
 }
 
 .brand-title {
-  font-size: 1.025rem;
+  font-size: 1.25rem;
   font-weight: 700;
-  color: var(--text-primary);
-  letter-spacing: -0.02em;
+  color: #FFFFFF;
+  letter-spacing: -0.015em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -150,29 +156,27 @@ body.is-admin .user-only {
 .brand-board-pill {
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
+  padding: 3px 10px;
   border-radius: var(--radius-full);
-  background-color: var(--primary-soft);
-  border: 1px solid var(--primary-border);
-  color: var(--primary-dark);
+  background-color: #1E6BE8;
+  color: #FFFFFF;
   font-size: 0.75rem;
   font-weight: 600;
   white-space: nowrap;
-  max-width: 150px;
+  max-width: 160px;
   overflow: hidden;
   text-overflow: ellipsis;
   flex-shrink: 0;
 }
 
-/* Desktop 2-Tab Navigation */
+/* Desktop 2-Tab Nav on Blue Header */
 .desktop-nav {
   display: inline-flex;
   align-items: center;
-  background-color: var(--bg-page);
-  border: 1px solid var(--border);
+  background-color: #0648B8;
   border-radius: var(--radius-sm);
-  padding: 3px;
-  gap: 3px;
+  padding: 4px;
+  gap: 4px;
   flex-shrink: 0;
 }
 
@@ -180,12 +184,12 @@ body.is-admin .user-only {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 34px;
-  padding: 0 14px;
+  height: 36px;
+  padding: 0 16px;
   border: none;
-  border-radius: 7px;
+  border-radius: 8px;
   background-color: transparent;
-  color: var(--text-secondary);
+  color: #DBEAFE;
   font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
@@ -194,13 +198,12 @@ body.is-admin .user-only {
 }
 
 .nav-tab-btn:hover {
-  color: var(--text-primary);
+  color: #FFFFFF;
 }
 
 .nav-tab-btn.active {
-  background-color: var(--bg-surface);
-  color: var(--primary);
-  box-shadow: var(--shadow-xs);
+  background-color: #FFFFFF;
+  color: var(--brand-blue);
 }
 
 /* Header Meta */
@@ -216,8 +219,7 @@ body.is-admin .user-only {
   align-items: center;
   gap: 8px;
   padding: 5px 10px;
-  background-color: var(--bg-subtle);
-  border: 1px solid var(--border);
+  background-color: #0648B8;
   border-radius: var(--radius-full);
 }
 
@@ -227,7 +229,7 @@ body.is-admin .user-only {
   gap: 5px;
   font-size: 0.72rem;
   font-weight: 600;
-  color: var(--text-secondary);
+  color: #E0ECFF;
   white-space: nowrap;
 }
 
@@ -240,38 +242,15 @@ body.is-admin .user-only {
 }
 
 .status-dot.online {
-  background-color: var(--success);
+  background-color: #4ADE80;
 }
 
 .status-dot.connecting {
-  background-color: var(--text-muted);
+  background-color: #CBD5E1;
 }
 
 .status-dot.offline {
-  background-color: var(--danger);
-}
-
-.header-clock {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  padding-left: 4px;
-  line-height: 1.2;
-}
-
-.clock-time {
-  font-size: 0.875rem;
-  font-weight: 700;
-  color: var(--primary);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
-}
-
-.clock-date {
-  font-size: 0.72rem;
-  font-weight: 500;
-  color: var(--text-secondary);
-  white-space: nowrap;
+  background-color: #FCA5A5;
 }
 
 .role-badge-btn {
@@ -279,41 +258,31 @@ body.is-admin .user-only {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 36px;
+  height: 40px;
   padding: 0 12px;
   border-radius: var(--radius-sm);
-  font-size: 0.825rem;
+  font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
-  border: 1px solid var(--border);
-  background-color: var(--bg-surface);
-  color: var(--text-primary);
+  border: 1px solid #3B82F6;
+  background-color: #0648B8;
+  color: #FFFFFF;
   white-space: nowrap;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  transition: background-color 0.15s ease;
 }
 
-.role-badge-btn.user {
-  background-color: var(--bg-subtle);
-  color: var(--text-secondary);
-  border-color: var(--border);
-}
-
-.role-badge-btn.user:hover {
-  border-color: var(--primary);
-  color: var(--primary);
-  background-color: var(--primary-soft);
+.role-badge-btn:hover {
+  background-color: #053E9E;
 }
 
 .role-badge-btn.admin {
-  background-color: var(--primary-soft);
-  color: var(--primary-dark);
-  border-color: var(--primary-border);
+  background-color: #FFFFFF;
+  color: var(--brand-blue);
+  border-color: #FFFFFF;
 }
 
 .role-badge-btn.admin:hover {
-  background-color: var(--primary);
-  color: #FFFFFF;
-  border-color: var(--primary);
+  background-color: #EEF4FF;
 }
 
 .role-badge-icon {
@@ -323,12 +292,12 @@ body.is-admin .user-only {
 }
 
 /* ==========================================================================
-   MAIN CONTAINER & VIEW SWITCHING
+   MAIN CONTAINER & VIEWS
    ========================================================================== */
 .app-container {
-  max-width: 980px;
+  max-width: 960px;
   margin: 0 auto;
-  padding: 20px 20px 40px;
+  padding: 20px 20px 44px;
   width: 100%;
 }
 
@@ -341,10 +310,72 @@ body.is-admin .user-only {
 }
 
 /* ==========================================================================
-   DATE & TIME BAR (VISIBLE ON MOBILE & TABLET WHEN HEADER COMPACTS)
+   2. KHU VỰC NGÀY VÀ GIỜ (HAI KHUNG RIÊNG BIỆT, NỀN XANH NHẠT, BO GÓC 16PX)
    ========================================================================== */
-.datetime-bar {
-  display: none;
+.datetime-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.datetime-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background-color: var(--brand-blue-tint);
+  border: 1px solid var(--brand-blue-tint-border);
+  border-radius: var(--radius-lg);
+  padding: 14px 16px;
+  min-height: 72px;
+  min-width: 0;
+}
+
+.datetime-card-icon {
+  color: var(--brand-blue);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.datetime-card-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.datetime-weekday {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.datetime-date-val {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #374151;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.datetime-clock-val {
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: var(--brand-blue);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   BOARD SELECTOR BAR (CHỈ ADMIN - BẢO TOÀN PHÂN QUYỀN)
+   ========================================================================== */
+.board-bar {
+  display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
@@ -352,61 +383,16 @@ body.is-admin .user-only {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   padding: 10px 14px;
-  margin-bottom: 12px;
-  box-shadow: var(--shadow-xs);
-}
-
-.datetime-left,
-.datetime-right {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-
-.datetime-left {
-  color: var(--text-secondary);
-  font-size: 0.85rem;
-  font-weight: 500;
-}
-
-.datetime-date {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.datetime-right {
-  color: var(--primary);
-  font-size: 0.9rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  flex-shrink: 0;
-}
-
-/* ==========================================================================
-   BOARD SELECTOR BAR (ADMIN ONLY)
-   ========================================================================== */
-.board-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 12px 16px;
   margin-bottom: 14px;
-  box-shadow: var(--shadow-xs);
   flex-wrap: wrap;
 }
 
 .board-selector-wrap {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex: 1;
-  min-width: 220px;
+  min-width: 200px;
 }
 
 .board-label {
@@ -421,14 +407,14 @@ body.is-admin .user-only {
   min-width: 0;
   height: 40px;
   min-height: 40px;
-  padding: 0 36px 0 12px;
+  padding: 0 34px 0 12px;
   font-size: 16px;
   font-weight: 600;
   color: var(--text-primary);
   background-color: var(--bg-subtle);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 12px center;
+  background-position: right 10px center;
   background-size: 16px 16px;
   -webkit-appearance: none;
   appearance: none;
@@ -439,15 +425,13 @@ body.is-admin .user-only {
 }
 
 .board-select:focus {
-  border-color: var(--primary);
+  border-color: var(--brand-blue);
   background-color: var(--bg-surface);
 }
 
 .board-select:disabled {
-  background-color: var(--bg-subtle);
-  color: var(--text-primary);
-  cursor: default;
   opacity: 1;
+  cursor: default;
 }
 
 .board-actions {
@@ -458,62 +442,105 @@ body.is-admin .user-only {
 }
 
 /* ==========================================================================
-   MAIN ATTENDANCE CARD & TOOLBAR
+   3. BA NÚT THAO TÁC TRÊN CÙNG MỘT HÀNG (MATCH REFERENCE 01)
    ========================================================================== */
-.panel-card {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-  overflow: hidden;
+.action-buttons-row {
+  display: grid;
+  grid-template-columns: 1.15fr 0.92fr 0.93fr;
+  gap: 10px;
+  margin-bottom: 14px;
 }
 
-.panel-toolbar {
-  display: flex;
+.action-btn {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 16px;
-  border-bottom: 1px solid var(--border);
-  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  height: 48px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--radius-md);
+  font-size: 0.92rem;
+  font-weight: 700;
+  border: 1px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  min-width: 0;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
-/* Search Input */
-.search-box {
+.action-btn svg {
+  flex-shrink: 0;
+}
+
+.action-btn-primary {
+  background-color: var(--brand-blue);
+  color: #FFFFFF;
+  border-color: var(--brand-blue);
+}
+
+.action-btn-primary:hover {
+  background-color: var(--brand-blue-dark);
+}
+
+.action-btn-outline {
+  background-color: #FFFFFF;
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.action-btn-outline:hover {
+  background-color: var(--bg-subtle);
+}
+
+.action-btn-orange {
+  background-color: var(--orange);
+  color: #FFFFFF;
+  border-color: var(--orange);
+}
+
+.action-btn-orange:hover {
+  background-color: var(--orange-dark);
+}
+
+/* ==========================================================================
+   4. Ô TÌM KIẾM (NẰM DƯỚI 3 NÚT, RỘNG 100%, BO GÓC 12PX, CAO 54-56PX)
+   ========================================================================== */
+.search-box-wrap {
   position: relative;
-  flex: 1 1 240px;
-  min-width: 0;
+  width: 100%;
+  margin-bottom: 16px;
   display: flex;
   align-items: center;
 }
 
 .search-icon {
   position: absolute;
-  left: 12px;
-  color: var(--text-muted);
+  left: 16px;
+  color: #4B5563;
   pointer-events: none;
 }
 
 .search-input {
   width: 100%;
-  height: 44px;
-  padding: 0 38px 0 38px;
+  height: 54px;
+  padding: 0 42px 0 46px;
   font-size: 16px;
   color: var(--text-primary);
   background-color: var(--bg-subtle);
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   outline: none;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .search-input::placeholder {
-  color: var(--text-muted);
+  color: #6B7280;
 }
 
 .search-input:focus {
-  background-color: var(--bg-surface);
-  border-color: var(--primary);
+  background-color: #FFFFFF;
+  border-color: var(--brand-blue);
 }
 
 .search-input::-webkit-search-cancel-button {
@@ -522,13 +549,13 @@ body.is-admin .user-only {
 
 .search-clear-btn {
   position: absolute;
-  right: 6px;
-  width: 32px;
-  height: 32px;
+  right: 8px;
+  width: 36px;
+  height: 36px;
   border: none;
   background: transparent;
   color: var(--text-secondary);
-  border-radius: 6px;
+  border-radius: 8px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -540,118 +567,17 @@ body.is-admin .user-only {
   color: var(--text-primary);
 }
 
-/* Action Buttons */
-.toolbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
 /* ==========================================================================
-   BUTTONS
+   5. DANH SÁCH BOSS — BẢNG NGANG GỌN 1 HÀNG / BOSS (MATCH REFERENCE 01)
    ========================================================================== */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 40px;
-  padding: 0 14px;
-  font-size: 0.875rem;
-  font-weight: 600;
-  border-radius: var(--radius-sm);
-  border: 1px solid transparent;
-  cursor: pointer;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-}
-
-.btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.btn-sm {
-  min-height: 36px;
-  padding: 0 12px;
-  font-size: 0.825rem;
-}
-
-.btn-block {
-  width: 100%;
-}
-
-.btn-primary {
-  background-color: var(--primary);
-  color: #FFFFFF;
-  border-color: var(--primary);
-}
-
-.btn-primary:hover:not(:disabled) {
-  background-color: var(--primary-dark);
-  border-color: var(--primary-dark);
-}
-
-.btn-soft-primary {
-  background-color: var(--primary-soft);
-  color: var(--primary-dark);
-  border-color: var(--primary-border);
-}
-
-.btn-soft-primary:hover:not(:disabled) {
-  background-color: #DBEAFE;
-  border-color: #93C5FD;
-}
-
-.btn-secondary {
+.boss-list-card {
   background-color: var(--bg-surface);
-  color: var(--text-primary);
-  border-color: var(--border-strong);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-xs);
 }
 
-.btn-secondary:hover:not(:disabled) {
-  background-color: var(--bg-subtle);
-  border-color: #94A3B8;
-}
-
-.btn-success {
-  background-color: var(--success);
-  color: #FFFFFF;
-  border-color: var(--success);
-}
-
-.btn-success:hover:not(:disabled) {
-  background-color: var(--success-dark);
-  border-color: var(--success-dark);
-}
-
-.btn-danger {
-  background-color: var(--danger);
-  color: #FFFFFF;
-  border-color: var(--danger);
-}
-
-.btn-danger:hover:not(:disabled) {
-  background-color: var(--danger-dark);
-  border-color: var(--danger-dark);
-}
-
-.btn-danger-outline {
-  background-color: var(--bg-surface);
-  color: var(--danger);
-  border-color: var(--danger-border);
-}
-
-.btn-danger-outline:hover:not(:disabled) {
-  background-color: var(--danger-soft);
-  border-color: var(--danger);
-}
-
-/* ==========================================================================
-   ATTENDANCE TABLE (DESKTOP)
-   ========================================================================== */
 .table-wrap {
   width: 100%;
 }
@@ -676,9 +602,8 @@ body.is-admin .user-only {
 }
 
 .attendance-table tbody tr {
-  border-bottom: 1px solid var(--border);
-  background-color: var(--bg-surface);
-  transition: background-color 0.12s ease;
+  border-bottom: 1px solid var(--border-light);
+  background-color: #FFFFFF;
 }
 
 .attendance-table tbody tr:last-child {
@@ -686,11 +611,7 @@ body.is-admin .user-only {
 }
 
 .attendance-table tbody tr:hover {
-  background-color: #F8FAFC;
-}
-
-.attendance-table tbody tr.row-checked {
-  background-color: #FAFFFC;
+  background-color: #FAFBFD;
 }
 
 .attendance-table tbody td {
@@ -708,13 +629,13 @@ body.is-admin .user-only {
 }
 
 .col-check {
-  width: 156px;
+  width: 168px;
   text-align: center;
 }
 
 .col-time {
-  width: 288px;
-  text-align: left;
+  width: 248px;
+  text-align: right;
 }
 
 .attendance-table thead th.col-stt,
@@ -722,58 +643,56 @@ body.is-admin .user-only {
   text-align: center;
 }
 
-/* STT Badge */
+.attendance-table thead th.col-time {
+  text-align: right;
+}
+
+/* STT: vòng tròn nền xanh nhạt */
 .stt-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border-radius: var(--radius-full);
-  background-color: var(--bg-page);
-  border: 1px solid var(--border);
-  color: var(--text-secondary);
-  font-size: 0.8125rem;
-  font-weight: 600;
+  background-color: var(--brand-blue-tint);
+  color: #1E293B;
+  font-size: 0.9rem;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
-tr.row-checked .stt-badge {
-  background-color: var(--success-soft);
-  border-color: var(--success-border);
-  color: var(--success-dark);
-}
-
-/* Boss Name Cell */
+/* Tên BOSS chữ đậm */
 .member-cell {
-  font-size: 0.95rem;
-  font-weight: 600;
+  font-size: 1rem;
+  font-weight: 700;
   color: var(--text-primary);
-  word-break: break-word;
 }
 
 .boss-name-text {
   display: block;
-  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.3;
 }
 
-/* Check Toggle Button */
+/* Nút trạng thái Check (Pill mềm giống Reference 01) */
 .btn-check-toggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  min-height: 38px;
-  min-width: 124px;
-  padding: 0 12px;
-  border-radius: var(--radius-sm);
-  font-size: 0.85rem;
+  gap: 5px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--radius-full);
+  font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
-  border: 1px solid var(--border-strong);
+  border: 1px solid transparent;
   user-select: none;
   white-space: nowrap;
-  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+  transition: background-color 0.12s ease, color 0.12s ease;
 }
 
 .btn-check-toggle .check-icon {
@@ -784,56 +703,52 @@ tr.row-checked .stt-badge {
 }
 
 .btn-check-toggle.checked {
-  background-color: var(--success-soft);
-  border-color: var(--success);
+  background-color: var(--success-pill-bg);
   color: var(--success-dark);
 }
 
 .btn-check-toggle.checked:hover {
-  background-color: #DCFCE7;
+  background-color: #BBF7D0;
 }
 
 .btn-check-toggle.unchecked {
-  background-color: var(--bg-subtle);
-  border-color: var(--border-strong);
-  color: var(--text-secondary);
-}
-
-.btn-check-toggle.unchecked:hover {
-  background-color: var(--danger-soft);
-  border-color: var(--danger-border);
+  background-color: var(--danger-pill-bg);
   color: var(--danger-dark);
 }
 
-/* Time + Admin Delete Wrapper */
+.btn-check-toggle.unchecked:hover {
+  background-color: #FECACA;
+}
+
+/* Cột giờ check cùng hàng bên phải */
 .time-cell-inner {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 8px;
 }
 
 .time-badge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 0.825rem;
+  font-size: 0.92rem;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .time-badge.has-time {
-  color: var(--success-dark);
-  background-color: var(--success-soft);
-  border: 1px solid var(--success-border);
-  padding: 4px 10px;
-  border-radius: 8px;
+  color: var(--text-primary);
 }
 
 .time-badge.no-time {
   color: var(--text-muted);
-  padding: 4px 2px;
+}
+
+.time-date-suffix {
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  margin-left: 2px;
 }
 
 .btn-delete-row {
@@ -841,7 +756,7 @@ tr.row-checked .stt-badge {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  min-height: 32px;
+  height: 30px;
   padding: 0 8px;
   border-radius: 8px;
   border: 1px solid var(--danger-border);
@@ -863,17 +778,17 @@ tr.row-checked .stt-badge {
 /* Empty State */
 .empty-state {
   text-align: center;
-  padding: 48px 20px;
+  padding: 44px 20px;
   color: var(--text-secondary);
 }
 
 .empty-icon {
-  width: 56px;
-  height: 56px;
+  width: 52px;
+  height: 52px;
   margin: 0 auto 12px;
   border-radius: var(--radius-md);
-  background-color: var(--bg-page);
-  color: var(--text-muted);
+  background-color: var(--brand-blue-tint);
+  color: var(--brand-blue);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -891,27 +806,94 @@ tr.row-checked .stt-badge {
   color: var(--text-secondary);
 }
 
-/* Table Footer Bar (Ẩn theo yêu cầu) */
 .table-footer-bar {
   display: none !important;
+}
+
+/* ==========================================================================
+   GENERAL BUTTONS (BOARD BAR, SETTINGS, MODALS)
+   ========================================================================== */
+.btn {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 16px;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-sm {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 0.825rem;
+}
+
+.btn-block {
+  width: 100%;
+}
+
+.btn-primary {
+  background-color: var(--brand-blue);
+  color: #FFFFFF;
+  border-color: var(--brand-blue);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background-color: var(--brand-blue-dark);
+}
+
+.btn-secondary {
+  background-color: #FFFFFF;
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.btn-secondary:hover:not(:disabled) {
   background-color: var(--bg-subtle);
-  border-top: 1px solid var(--border);
-  flex-wrap: wrap;
 }
 
-.footer-sync-note {
-  font-size: 0.8rem;
-  color: var(--text-secondary);
+.btn-success {
+  background-color: var(--success);
+  color: #FFFFFF;
+  border-color: var(--success);
 }
 
-.footer-export-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.btn-success:hover:not(:disabled) {
+  background-color: var(--success-dark);
+}
+
+.btn-danger {
+  background-color: var(--danger);
+  color: #FFFFFF;
+  border-color: var(--danger);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background-color: var(--danger-dark);
+}
+
+.btn-danger-outline {
+  background-color: #FFFFFF;
+  color: var(--danger);
+  border-color: var(--danger-border);
+}
+
+.btn-danger-outline:hover:not(:disabled) {
+  background-color: var(--danger-soft);
+  border-color: var(--danger);
 }
 
 /* ==========================================================================
@@ -923,7 +905,7 @@ tr.row-checked .stt-badge {
 }
 
 .settings-page-header {
-  margin-bottom: 18px;
+  margin-bottom: 16px;
 }
 
 .settings-page-title {
@@ -969,7 +951,7 @@ tr.row-checked .stt-badge {
   padding: 14px 16px;
   background-color: var(--bg-surface);
   border: none;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-light);
   text-align: left;
   color: var(--text-primary);
   min-height: 60px;
@@ -981,7 +963,6 @@ tr.row-checked .stt-badge {
 
 button.settings-row {
   cursor: pointer;
-  transition: background-color 0.12s ease;
 }
 
 button.settings-row:hover {
@@ -1003,13 +984,13 @@ button.settings-row.danger .settings-row-title {
 }
 
 .settings-row-icon.blue {
-  background-color: var(--primary-soft);
-  color: var(--primary);
+  background-color: var(--brand-blue-tint);
+  color: var(--brand-blue);
 }
 
 .settings-row-icon.success {
-  background-color: var(--success-soft);
-  color: var(--success);
+  background-color: var(--success-pill-bg);
+  color: var(--success-dark);
 }
 
 .settings-row-icon.danger {
@@ -1018,7 +999,7 @@ button.settings-row.danger .settings-row-title {
 }
 
 .settings-row-icon.neutral {
-  background-color: var(--bg-page);
+  background-color: var(--bg-subtle);
   color: var(--text-secondary);
 }
 
@@ -1058,13 +1039,13 @@ button.settings-row.danger .settings-row-title {
 }
 
 .settings-pill.primary {
-  background-color: var(--primary-soft);
-  color: var(--primary-dark);
-  border: 1px solid var(--primary-border);
+  background-color: var(--brand-blue-tint);
+  color: var(--brand-blue);
+  border: 1px solid var(--brand-blue-active);
 }
 
 .settings-pill.success {
-  background-color: var(--success-soft);
+  background-color: var(--success-pill-bg);
   color: var(--success-dark);
   border: 1px solid var(--success-border);
 }
@@ -1076,7 +1057,7 @@ button.settings-row.danger .settings-row-title {
 }
 
 .settings-pill.neutral {
-  background-color: var(--bg-page);
+  background-color: var(--bg-subtle);
   color: var(--text-secondary);
   border: 1px solid var(--border);
 }
@@ -1121,7 +1102,7 @@ button.settings-row.danger .settings-row-title {
 }
 
 /* ==========================================================================
-   MOBILE BOTTOM NAVIGATION (FIXED, SAFE-AREA AWARE)
+   6. BOTTOM NAVIGATION (2 TAB, NỀN TRẮNG, TAB CHỌN NỀN XANH NHẠT + XANH DƯƠNG)
    ========================================================================== */
 .bottom-nav {
   display: none;
@@ -1130,46 +1111,38 @@ button.settings-row.danger .settings-row-title {
   right: 0;
   bottom: 0;
   z-index: 200;
-  background-color: var(--bg-surface);
+  background-color: #FFFFFF;
   border-top: 1px solid var(--border);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-  box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.04);
+  padding: 8px 14px calc(8px + env(safe-area-inset-bottom, 0px));
+  gap: 10px;
 }
 
 .bottom-nav-btn {
   flex: 1;
-  position: relative;
-  height: var(--bottom-nav-height);
+  height: 58px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  background: transparent;
+  gap: 3px;
+  background-color: transparent;
   border: none;
-  color: var(--text-secondary);
-  font-size: 0.75rem;
+  border-radius: 14px;
+  color: #374151;
+  font-size: 0.84rem;
   font-weight: 600;
   cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .bottom-nav-btn.active {
-  color: var(--primary);
-}
-
-.bottom-nav-btn.active::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 24%;
-  right: 24%;
-  height: 2.5px;
-  background-color: var(--primary);
-  border-radius: 0 0 4px 4px;
+  background-color: var(--brand-blue-active);
+  color: var(--brand-blue);
+  font-weight: 700;
 }
 
 /* ==========================================================================
-   FORMS & CONTROLS
+   FORMS & MODALS (CLEAN, NO BLUR, MOBILE-SAFE)
    ========================================================================== */
 .form-group {
   display: flex;
@@ -1190,12 +1163,12 @@ button.settings-row.danger .settings-row-title {
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   color: var(--text-primary);
-  background-color: var(--bg-surface);
+  background-color: #FFFFFF;
   outline: none;
 }
 
 .form-control:focus {
-  border-color: var(--primary);
+  border-color: var(--brand-blue);
 }
 
 textarea.form-control {
@@ -1216,17 +1189,17 @@ textarea.form-control {
 }
 
 .form-hint code {
-  background-color: var(--bg-page);
+  background-color: var(--brand-blue-tint);
   padding: 1px 5px;
   border-radius: 4px;
-  color: var(--primary-dark);
+  color: var(--brand-blue);
   font-weight: 600;
 }
 
 .paste-preview-meta {
   font-size: 0.82rem;
   font-weight: 600;
-  color: var(--primary);
+  color: var(--brand-blue);
   min-height: 1.2rem;
 }
 
@@ -1259,7 +1232,7 @@ textarea.form-control {
 .radio-label input {
   width: 18px;
   height: 18px;
-  accent-color: var(--primary);
+  accent-color: var(--brand-blue);
   flex-shrink: 0;
 }
 
@@ -1292,7 +1265,7 @@ textarea.form-control {
 }
 
 .info-banner.success {
-  background-color: var(--success-soft);
+  background-color: #F0FDF4;
   border-color: var(--success-border);
   color: var(--success-dark);
 }
@@ -1316,12 +1289,9 @@ textarea.form-control {
 .share-board-highlight {
   font-size: 1rem;
   font-weight: 700;
-  color: var(--primary);
+  color: var(--brand-blue);
 }
 
-/* ==========================================================================
-   MODALS (CLEAN, NO BACKDROP BLUR, MOBILE-SAFE)
-   ========================================================================== */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -1338,7 +1308,7 @@ textarea.form-control {
 }
 
 .modal-dialog {
-  background-color: var(--bg-surface);
+  background-color: #FFFFFF;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-md);
@@ -1350,13 +1320,8 @@ textarea.form-control {
   overflow: hidden;
 }
 
-.modal-dialog-sm {
-  max-width: 440px;
-}
-
-.modal-dialog-md {
-  max-width: 600px;
-}
+.modal-dialog-sm { max-width: 440px; }
+.modal-dialog-md { max-width: 600px; }
 
 .modal-form {
   display: flex;
@@ -1399,7 +1364,7 @@ textarea.form-control {
 }
 
 .modal-close:hover {
-  background-color: var(--bg-page);
+  background-color: var(--bg-subtle);
   color: var(--text-primary);
 }
 
@@ -1438,9 +1403,7 @@ textarea.form-control {
   flex-wrap: wrap;
 }
 
-.modal-footer-between {
-  justify-content: space-between;
-}
+.modal-footer-between { justify-content: space-between; }
 
 .modal-footer-right {
   display: flex;
@@ -1448,7 +1411,7 @@ textarea.form-control {
   gap: 8px;
 }
 
-/* Backup History Cards */
+/* Backup History */
 .backup-header-toolbar {
   display: flex;
   flex-direction: column;
@@ -1523,8 +1486,8 @@ textarea.form-control {
   border-radius: 6px;
   font-size: 0.72rem;
   font-weight: 600;
-  background-color: var(--primary-soft);
-  color: var(--primary-dark);
+  background-color: var(--brand-blue-tint);
+  color: var(--brand-blue);
 }
 
 .btn-restore-item {
@@ -1545,9 +1508,7 @@ textarea.form-control {
   background-color: var(--success-dark);
 }
 
-/* ==========================================================================
-   TOAST NOTIFICATIONS
-   ========================================================================== */
+/* Toast */
 .toast-container {
   position: fixed;
   bottom: 20px;
@@ -1575,8 +1536,8 @@ textarea.form-control {
 
 .toast.success { background-color: var(--success); }
 .toast.error   { background-color: var(--danger); }
-.toast.info    { background-color: var(--primary); }
-.toast.warning { background-color: #D97706; }
+.toast.info    { background-color: var(--brand-blue); }
+.toast.warning { background-color: var(--orange); }
 
 /* Utilities */
 .mb-2 { margin-bottom: 8px; }
@@ -1586,66 +1547,60 @@ textarea.form-control {
 .small { font-size: 0.825rem; }
 
 /* ==========================================================================
-   RESPONSIVE: TABLET (<= 900px)
-   ========================================================================== */
-@media (max-width: 900px) {
-  .conn-label {
-    display: none;
-  }
-
-  .conn-status-group {
-    padding: 6px 8px;
-    gap: 6px;
-  }
-
-  .col-time {
-    width: 274px;
-  }
-}
-
-/* ==========================================================================
-   RESPONSIVE: MOBILE & SMALL TABLET (<= 768px)
-   - Compact Top Header
-   - Fixed Bottom Navigation (Điểm Danh | Cài Đặt)
-   - Visible Date/Time Bar on Điểm Danh
+   RESPONSIVE: MOBILE & TABLET (<= 768px) — MATCH DESIGN REFERENCE 01
    ========================================================================== */
 @media (max-width: 768px) {
+  body {
+    background-color: var(--bg-page);
+  }
+
   .header-inner {
     height: var(--header-height-mobile);
-    padding: 0 12px;
-    gap: 8px;
+    padding: 0 16px;
+    gap: 10px;
   }
 
   .desktop-nav,
-  .header-clock {
+  .conn-status-group {
     display: none;
   }
 
   .brand-logo {
-    width: 32px;
-    height: 32px;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
   }
 
   .brand-title {
-    font-size: 0.95rem;
+    font-size: 1.25rem;
   }
 
   .brand-board-pill {
     display: none !important;
   }
 
-  .role-badge-btn {
+  /* Icon tài khoản bên phải (trắng, sạch, tối giản như Hình 1) */
+  .role-badge-btn.user {
+    background-color: transparent;
+    border: none;
+    padding: 0;
+    width: 44px;
+    height: 44px;
+    color: #FFFFFF;
+  }
+
+  .role-badge-btn.user .role-badge-text {
+    display: none;
+  }
+
+  .role-badge-btn.admin {
     height: 36px;
     padding: 0 10px;
     font-size: 0.8rem;
   }
 
   .app-container {
-    padding: 12px 12px calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 20px);
-  }
-
-  .datetime-bar {
-    display: flex;
+    padding: 16px 14px calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 20px);
   }
 
   .bottom-nav {
@@ -1653,8 +1608,8 @@ textarea.form-control {
   }
 
   .toast-container {
-    left: 12px;
-    right: 12px;
+    left: 14px;
+    right: 14px;
     bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 12px);
     align-items: center;
   }
@@ -1664,17 +1619,8 @@ textarea.form-control {
     max-width: 440px;
   }
 
-  /* Touch target minimum 44px on mobile & tablet */
   .btn,
-  .btn-sm,
-  .btn-check-toggle {
-    min-height: 44px;
-  }
-
-  .board-select {
-    flex: none;
-    width: 100%;
-    height: 44px;
+  .btn-sm {
     min-height: 44px;
   }
 
@@ -1692,16 +1638,24 @@ textarea.form-control {
     min-width: 0;
   }
 
+  .board-select {
+    flex: none;
+    width: 100%;
+    height: 44px;
+    min-height: 44px;
+  }
+
   .board-actions {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, 1fr);
     gap: 8px;
     width: 100%;
   }
 
   .board-actions .btn {
     width: 100%;
-    padding: 0 10px;
+    padding: 0 8px;
+    font-size: 0.8rem;
   }
 
   .settings-board-controls,
@@ -1724,49 +1678,66 @@ textarea.form-control {
 }
 
 /* ==========================================================================
-   RESPONSIVE: SMARTPHONE LIST VIEW (<= 640px)
-   - Table becomes clean compact list rows
-   - Zero horizontal overflow (320px, 375px, 390px, 430px)
-   - Touch-friendly >= 44px Check buttons
+   RESPONSIVE: SMARTPHONE (<= 640px) — BẢNG NGANG GỌN 1 HÀNG / BOSS
+   (Tối ưu chuẩn 390px, 375px, 430px — KHÔNG card cao, KHÔNG tràn ngang)
    ========================================================================== */
 @media (max-width: 640px) {
-  .panel-toolbar {
-    flex-direction: column;
-    align-items: stretch;
-    padding: 12px;
+  .datetime-grid {
     gap: 10px;
+    margin-bottom: 14px;
   }
 
-  .search-box {
-    flex: none;
-    width: 100%;
+  .datetime-card {
+    padding: 12px 12px;
+    gap: 10px;
+    min-height: 70px;
+    justify-content: flex-start;
   }
 
-  .toolbar-actions {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+  .datetime-card-clock {
+    justify-content: center;
+  }
+
+  .datetime-weekday {
+    font-size: 0.92rem;
+  }
+
+  .datetime-date-val {
+    font-size: 0.86rem;
+  }
+
+  .datetime-clock-val {
+    font-size: 1.32rem;
+  }
+
+  /* Ba nút cùng hàng ngang */
+  .action-buttons-row {
     gap: 8px;
-    width: 100%;
+    margin-bottom: 14px;
   }
 
-  .toolbar-actions .btn {
-    width: 100%;
+  .action-btn {
+    height: 48px;
     padding: 0 8px;
-    font-size: 0.8125rem;
-    min-width: 0;
+    font-size: 0.85rem;
+    gap: 5px;
   }
 
-  /* Khi Admin ở lưới 2x2 trên mobile, ẩn icon nút Copy Tag để chữ hiển thị thoáng và căn giữa */
-  body.is-admin #btn-copy-uncheck-tags svg {
-    display: none;
+  .action-btn svg {
+    width: 16px;
+    height: 16px;
   }
 
-  /* Khi là User (3 nút), nút Copy Tag Chưa Check trải đều cả hàng dưới */
-  body:not(.is-admin) #btn-copy-uncheck-tags {
-    grid-column: 1 / -1;
+  /* Ô tìm kiếm cao ~54-56px */
+  .search-box-wrap {
+    margin-bottom: 14px;
   }
 
-  /* Chuyển Table thành Danh Sách Hàng Gọn (Mobile First) */
+  .search-input {
+    height: 54px;
+  }
+
+  /* BẢNG BOSS NGANG GỌN: 1 HÀNG DUY NHẤT (STT | TÊN BOSS | TRẠNG THÁI | GIỜ CHECK) */
   .attendance-table,
   .attendance-table tbody {
     display: block;
@@ -1779,107 +1750,116 @@ textarea.form-control {
 
   .attendance-table tbody tr {
     display: grid;
-    grid-template-columns: 30px minmax(0, 1fr) auto;
-    grid-template-areas:
-      "stt boss check"
-      "time time time";
+    grid-template-columns: 32px minmax(0, 1fr) auto auto;
     align-items: center;
-    column-gap: 10px;
-    row-gap: 8px;
-    padding: 12px;
-    border-bottom: 1px solid var(--border);
+    column-gap: 8px;
+    min-height: 62px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border-light);
   }
 
   .attendance-table tbody td {
-    display: block;
+    display: flex;
+    align-items: center;
     padding: 0;
     width: auto;
     min-width: 0;
-    text-align: left;
   }
 
   .attendance-table tbody td.col-stt {
-    grid-area: stt;
-    text-align: center;
+    justify-content: center;
   }
 
   .attendance-table tbody td.col-boss {
-    grid-area: boss;
+    justify-content: flex-start;
   }
 
   .attendance-table tbody td.col-check {
-    grid-area: check;
-    text-align: right;
+    justify-content: center;
   }
 
   .attendance-table tbody td.col-time {
-    grid-area: time;
-    padding-left: 40px;
+    justify-content: flex-end;
   }
 
   .stt-badge {
-    width: 28px;
-    height: 28px;
-    font-size: 0.78rem;
+    width: 30px;
+    height: 30px;
+    font-size: 0.875rem;
   }
 
   .member-cell {
     font-size: 0.95rem;
-    font-weight: 600;
+    font-weight: 700;
   }
 
   .btn-check-toggle {
-    min-height: 44px;
-    min-width: 112px;
-    padding: 0 12px;
-    font-size: 0.84rem;
-    border-radius: var(--radius-sm);
+    height: 34px;
+    padding: 0 10px;
+    font-size: 0.8rem;
+    gap: 4px;
+  }
+
+  .btn-check-toggle svg {
+    width: 14px;
+    height: 14px;
   }
 
   .time-cell-inner {
-    flex-wrap: wrap;
-    gap: 8px;
+    gap: 5px;
   }
 
   .time-badge {
-    font-size: 0.78rem;
+    font-size: 0.84rem;
+    font-weight: 500;
   }
 
-  .time-badge.has-time {
-    padding: 3px 8px;
+  /* Ẩn phần ngày (|| DD/MM/YYYY) trên mobile để giữ giờ HH:mm:ss gọn gàng trên cùng 1 hàng */
+  .time-date-suffix {
+    display: none;
   }
 
+  /* Nút xoá của Admin thu gọn thành icon trên cùng 1 hàng ngang */
   .btn-delete-row {
-    min-height: 36px;
-    padding: 0 10px;
-    font-size: 0.8rem;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border-radius: 7px;
   }
 
-  /* Footer Bar */
-  .table-footer-bar {
-    flex-direction: column;
-    align-items: stretch;
-    padding: 12px;
-    gap: 10px;
+  .btn-delete-row span {
+    display: none;
   }
 
-  .footer-sync-note {
-    text-align: center;
+  /* Khi Admin đăng nhập trên mobile, ưu tiên thêm không gian cho Tên BOSS */
+  body.is-admin .attendance-table tbody tr {
+    grid-template-columns: 28px minmax(0, 1fr) auto auto;
+    column-gap: 6px;
+    padding: 10px 8px;
+  }
+
+  body.is-admin .stt-badge {
+    width: 28px;
+    height: 28px;
+    font-size: 0.82rem;
+  }
+
+  body.is-admin .member-cell {
+    font-size: 0.88rem;
+  }
+
+  body.is-admin .btn-check-toggle {
+    height: 32px;
+    padding: 0 8px;
+    font-size: 0.74rem;
+    gap: 3px;
+  }
+
+  body.is-admin .time-badge {
     font-size: 0.76rem;
   }
 
-  .footer-export-actions {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    width: 100%;
-  }
-
-  .footer-export-actions .btn {
-    width: 100%;
-  }
-
-  /* Backup card mobile */
+  /* Backup & Modals mobile */
   .backup-card {
     flex-direction: column;
     align-items: stretch;
@@ -1890,22 +1870,13 @@ textarea.form-control {
     width: 100%;
   }
 
-  /* Modal footer mobile */
   .modal-backdrop {
     padding: 12px;
   }
 
-  .modal-header {
-    padding: 14px 16px;
-  }
-
-  .modal-body {
-    padding: 14px 16px;
-  }
-
-  .modal-footer {
-    padding: 12px 16px;
-  }
+  .modal-header { padding: 14px 16px; }
+  .modal-body { padding: 14px 16px; }
+  .modal-footer { padding: 12px 16px; }
 
   .modal-footer-between {
     flex-direction: column-reverse;
@@ -1925,47 +1896,43 @@ textarea.form-control {
 }
 
 /* ==========================================================================
-   RESPONSIVE: EXTRA SMALL PHONES (<= 360px, e.g. 320px)
+   RESPONSIVE: iPhone 375px
    ========================================================================== */
-@media (max-width: 360px) {
-  .header-inner {
-    padding: 0 10px;
-    gap: 6px;
-  }
-
-  .brand-logo {
-    width: 28px;
-    height: 28px;
-  }
-
+@media (max-width: 380px) {
   .brand-title {
-    font-size: 0.84rem;
+    font-size: 1.15rem;
   }
 
-  .role-badge-btn {
-    padding: 0 8px;
-    font-size: 0.75rem;
+  .datetime-card {
+    padding: 10px 10px;
+    gap: 8px;
+  }
+
+  .datetime-card-icon svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .datetime-clock-val {
+    font-size: 1.18rem;
+  }
+
+  .action-btn {
+    font-size: 0.8rem;
+    padding: 0 6px;
     gap: 4px;
   }
 
-  .app-container {
-    padding: 10px 8px calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 18px);
-  }
-
   .attendance-table tbody tr {
-    grid-template-columns: 26px minmax(0, 1fr) auto;
-    column-gap: 8px;
-    padding: 10px;
-  }
-
-  .attendance-table tbody td.col-time {
-    padding-left: 34px;
+    grid-template-columns: 28px minmax(0, 1fr) auto auto;
+    column-gap: 6px;
+    padding: 10px 10px;
   }
 
   .stt-badge {
-    width: 26px;
-    height: 26px;
-    font-size: 0.74rem;
+    width: 28px;
+    height: 28px;
+    font-size: 0.82rem;
   }
 
   .member-cell {
@@ -1973,27 +1940,129 @@ textarea.form-control {
   }
 
   .btn-check-toggle {
-    min-width: 104px;
+    height: 32px;
     padding: 0 8px;
-    font-size: 0.78rem;
-    gap: 5px;
+    font-size: 0.76rem;
   }
 
-  .toolbar-actions .btn {
+  .time-badge {
+    font-size: 0.78rem;
+  }
+}
+
+/* ==========================================================================
+   RESPONSIVE: MÀN HÌNH HẸP 320px (ƯU TIÊN CÙNG HÀNG, KHÔNG TRÀN NGANG)
+   ========================================================================== */
+@media (max-width: 350px) {
+  .header-inner {
+    height: 70px;
+    padding: 0 10px;
+    gap: 8px;
+  }
+
+  .brand-logo {
+    width: 32px;
+    height: 32px;
+  }
+
+  .brand-title {
+    font-size: 1rem;
+  }
+
+  .app-container {
+    padding: 12px 10px calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 18px);
+  }
+
+  .datetime-grid {
+    gap: 8px;
+  }
+
+  .datetime-card {
+    padding: 10px 8px;
+    gap: 6px;
+    min-height: 62px;
+    border-radius: 14px;
+  }
+
+  .datetime-card-icon svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .datetime-weekday {
+    font-size: 0.8rem;
+  }
+
+  .datetime-date-val {
+    font-size: 0.75rem;
+  }
+
+  .datetime-clock-val {
+    font-size: 1rem;
+  }
+
+  .action-buttons-row {
+    gap: 6px;
+  }
+
+  .action-btn {
+    height: 44px;
+    padding: 0 4px;
     font-size: 0.72rem;
-    padding: 0 6px;
-    gap: 4px;
+    gap: 3px;
   }
 
-  .datetime-bar {
-    padding: 8px 10px;
+  .action-btn svg {
+    width: 13px;
+    height: 13px;
   }
 
-  .datetime-left {
-    font-size: 0.78rem;
+  .search-input {
+    height: 48px;
+    padding: 0 36px 0 40px;
   }
 
-  .datetime-right {
-    font-size: 0.82rem;
+  .search-icon {
+    left: 12px;
+    width: 18px;
+    height: 18px;
+  }
+
+  .attendance-table tbody tr {
+    grid-template-columns: 24px minmax(0, 1fr) auto auto;
+    column-gap: 5px;
+    min-height: 58px;
+    padding: 8px 8px;
+  }
+
+  .stt-badge {
+    width: 24px;
+    height: 24px;
+    font-size: 0.75rem;
+  }
+
+  .member-cell {
+    font-size: 0.8rem;
+  }
+
+  .btn-check-toggle {
+    height: 30px;
+    padding: 0 7px;
+    font-size: 0.7rem;
+    gap: 3px;
+  }
+
+  .btn-check-toggle svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .time-badge {
+    font-size: 0.72rem;
+  }
+
+  .btn-delete-row {
+    width: 24px;
+    height: 24px;
   }
 }
