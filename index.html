@@ -40,7 +40,7 @@
     } catch (e) {}
   </script>
 
-  <link rel="stylesheet" href="style.css?v=20261207_confirm_check_v2">
+  <link rel="stylesheet" href="style.css?v=20261207_snapshot_v3">
 </head>
 <body>
   <!-- ====================================================================== -->
@@ -213,6 +213,14 @@
             <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"></path>
           </svg>
           <span>Copy Tag</span>
+        </button>
+
+        <button type="button" class="action-btn action-btn-green" id="btn-capture-snapshot" title="Chụp ảnh bảng điểm danh độ nét cao để gửi Zalo hoặc tải xuống">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+            <circle cx="12" cy="13" r="4"></circle>
+          </svg>
+          <span>Chụp Ảnh</span>
         </button>
       </div>
 
@@ -990,14 +998,40 @@
     </div>
   </div>
 
+  <!-- MODAL XEM TRƯỚC & TẢI ẢNH CHỤP BẢNG ĐIỂM DANH -->
+  <div class="modal-backdrop" id="snapshot-modal" role="dialog" aria-modal="true" aria-labelledby="snapshot-modal-title">
+    <div class="modal-dialog modal-dialog-lg">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title" id="snapshot-modal-title">Ảnh Chụp Bảng Điểm Danh</h3>
+          <p class="text-muted small">Ảnh độ nét cao (2x Retina) • Dán thẳng vào Zalo hoặc tải xuống</p>
+        </div>
+        <button type="button" class="modal-close" id="btn-close-snapshot-modal" aria-label="Đóng">&times;</button>
+      </div>
+      <div class="modal-body snapshot-preview-body">
+        <img id="snapshot-preview-img" class="snapshot-preview-img" src="" alt="Ảnh chụp Bảng Điểm Danh">
+      </div>
+      <div class="modal-footer snapshot-modal-footer">
+        <p class="snapshot-footer-hint">Trên điện thoại: nhấn <strong>Chia Sẻ</strong> hoặc nhấn giữ trực tiếp vào ảnh để lưu.</p>
+        <div class="snapshot-footer-actions">
+          <button type="button" class="btn btn-secondary" id="btn-copy-snapshot">Sao Chép Ảnh</button>
+          <button type="button" class="btn btn-soft-blue" id="btn-share-snapshot">Chia Sẻ</button>
+          <button type="button" class="btn btn-primary" id="btn-download-snapshot">Tải Ảnh PNG</button>
+          <button type="button" class="btn btn-secondary" id="btn-close-snapshot-modal-btn">Đóng</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- TOAST THÔNG BÁO -->
   <div class="toast-container" id="toast-container" role="status" aria-live="polite"></div>
 
   <!-- Firebase Cloud Firestore SDK (Realtime Cloud Database) -->
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
-  <script src="firebase-config.js?v=20261207_confirm_check_v2"></script>
-  <script src="sheet-config.js?v=20261207_confirm_check_v2"></script>
-  <script src="app.js?v=20261207_confirm_check_v2"></script>
+  <script src="firebase-config.js?v=20261207_snapshot_v3"></script>
+  <script src="sheet-config.js?v=20261207_snapshot_v3"></script>
+  <script src="snapshot.js?v=20261207_snapshot_v3"></script>
+  <script src="app.js?v=20261207_snapshot_v3"></script>
 </body>
 </html>

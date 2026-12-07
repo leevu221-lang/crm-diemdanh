@@ -1951,6 +1951,47 @@
     scheduleAutoBackup('Bỏ check toàn bộ danh sách Boss');
   }
 
+  function captureAttendanceSnapshot() {
+    if (!window.AttendanceSnapshot) {
+      showToast('Không thể khởi tạo trình chụp ảnh. Vui lòng tải lại trang.', 'error');
+      return;
+    }
+
+    const activeList = getActiveList();
+    if (activeList.length === 0) {
+      showToast('Danh sách BOSS hiện đang trống, không có dữ liệu để chụp ảnh!', 'info');
+      return;
+    }
+
+    const searchInput = document.getElementById('search-input');
+    const rawKeyword = searchInput ? searchInput.value.trim() : '';
+    const searchTerm = rawKeyword.toLowerCase();
+
+    const filtered = searchTerm
+      ? activeList.filter(item => {
+          const matchName = String(item.name || '').toLowerCase().includes(searchTerm);
+          const matchTag = extractTag(item.name).toLowerCase().includes(searchTerm);
+          return matchName || matchTag;
+        })
+      : activeList;
+
+    if (filtered.length === 0) {
+      showToast('Không có Boss phù hợp với từ khoá tìm kiếm để chụp ảnh!', 'info');
+      return;
+    }
+
+    window.AttendanceSnapshot.captureAndPreview({
+      items: filtered,
+      title: 'BẢNG ĐIỂM DANH BOSS',
+      subtitle: currentRoomName || DEFAULT_ROOM_NAME,
+      nameColumnLabel: 'BOSS',
+      filterKeyword: rawKeyword,
+      roomSlug: currentRoomId || 'bang-chinh',
+      footerLabel: 'Hệ thống Điểm Danh BOSS · Đồng bộ thời gian thực',
+      formatTime: formatDisplayCheckTime
+    }, showToast);
+  }
+
   // ==========================================================================
   // 9. TRÍCH XUẤT TAG CÚ PHÁP @MãNV (VÍ DỤ: "Hoa_7721" -> "@7721")
   // ==========================================================================
@@ -2674,6 +2715,11 @@
     on('btn-check-all', 'click', promptCheckAll);
     on('btn-uncheck-all', 'click', promptUncheckAll);
     on('btn-copy-uncheck-tags', 'click', copyUncheckedTags);
+    on('btn-capture-snapshot', 'click', captureAttendanceSnapshot);
+
+    if (window.AttendanceSnapshot) {
+      window.AttendanceSnapshot.bindModalEvents(showToast);
+    }
 
     // Modal Xác nhận Check Tất Cả
     on('btn-close-check-all-modal', 'click', closeCheckAllModal);
@@ -2863,6 +2909,7 @@
       closeDeleteModal();
       closeCheckAllModal();
       closeUncheckAllModal();
+      if (window.AttendanceSnapshot) window.AttendanceSnapshot.closeSnapshotModal();
       closeSheetModal();
       closeFirebaseModal();
       closeAdminLoginModal();

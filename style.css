@@ -446,11 +446,11 @@ body.is-shared-room .master-only {
 }
 
 /* ==========================================================================
-   3. BA NÚT THAO TÁC TRÊN CÙNG MỘT HÀNG (MATCH REFERENCE 01)
+   3. BỐN NÚT THAO TÁC (DESKTOP 1 HÀNG, MOBILE LƯỚI 2x2 GỌN ĐẸP)
    ========================================================================== */
 .action-buttons-row {
   display: grid;
-  grid-template-columns: 1.15fr 0.92fr 0.93fr;
+  grid-template-columns: repeat(4, 1fr);
   gap: 10px;
   margin-bottom: 14px;
 }
@@ -505,6 +505,21 @@ body.is-shared-room .master-only {
 
 .action-btn-orange:hover {
   background-color: var(--orange-dark);
+}
+
+.action-btn-green {
+  background-color: #059669;
+  color: #FFFFFF;
+  border-color: #059669;
+}
+
+.action-btn-green:hover:not(:disabled) {
+  background-color: #047857;
+}
+
+.action-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 /* ==========================================================================
@@ -1435,6 +1450,45 @@ textarea.form-control {
 
 .modal-dialog-sm { max-width: 440px; }
 .modal-dialog-md { max-width: 600px; }
+.modal-dialog-lg { max-width: 820px; }
+
+/* Snapshot Preview Modal */
+.snapshot-preview-body {
+  background-color: #F3F6FB;
+  padding: 16px;
+  text-align: center;
+}
+
+.snapshot-preview-img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+}
+
+.snapshot-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.snapshot-footer-hint {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.snapshot-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
 
 .modal-form {
   display: flex;
@@ -1877,22 +1931,38 @@ textarea.form-control {
     font-size: 1.32rem;
   }
 
-  /* Ba nút cùng hàng ngang */
+  /* Bốn nút lưới 2x2 thoáng rộng trên Mobile */
   .action-buttons-row {
+    grid-template-columns: repeat(2, 1fr);
     gap: 8px;
     margin-bottom: 14px;
   }
 
   .action-btn {
-    height: 48px;
-    padding: 0 8px;
-    font-size: 0.85rem;
-    gap: 5px;
+    height: 46px;
+    padding: 0 10px;
+    font-size: 0.88rem;
+    gap: 6px;
   }
 
   .action-btn svg {
     width: 16px;
     height: 16px;
+  }
+
+  .snapshot-modal-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .snapshot-footer-actions {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    width: 100%;
+  }
+
+  .snapshot-footer-actions .btn {
+    width: 100%;
   }
 
   /* Ô tìm kiếm cao ~54-56px */
@@ -2172,14 +2242,14 @@ textarea.form-control {
 
   .action-btn {
     height: 44px;
-    padding: 0 4px;
-    font-size: 0.72rem;
-    gap: 3px;
+    padding: 0 8px;
+    font-size: 0.8rem;
+    gap: 5px;
   }
 
   .action-btn svg {
-    width: 13px;
-    height: 13px;
+    width: 15px;
+    height: 15px;
   }
 
   .search-input {
