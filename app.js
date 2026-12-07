@@ -1835,7 +1835,50 @@
     scheduleAutoBackup(`Điểm danh tất cả (${activeList.length} Boss)`);
   }
 
+  function promptUncheckAll() {
+    const activeList = getActiveList();
+    if (activeList.length === 0) {
+      showToast('Danh sách BOSS hiện đang trống!', 'info');
+      return;
+    }
+
+    const checkedCount = activeList.filter(item => item.isChecked).length;
+    const totalCount = activeList.length;
+    const modal = document.getElementById('uncheck-all-modal');
+
+    if (modal) {
+      const summaryEl = document.getElementById('uncheck-all-summary');
+      if (summaryEl) {
+        summaryEl.textContent = `${currentRoomName} • ${checkedCount}/${totalCount} BOSS đang Đã Check`;
+      }
+      modal.classList.add('open');
+      const cancelBtn = document.getElementById('btn-cancel-uncheck-all');
+      if (cancelBtn) cancelBtn.focus();
+      return;
+    }
+
+    // Dự phòng nếu DOM modal không có sẵn
+    if (!confirm(`Bạn có chắc chắn muốn BỎ CHECK toàn bộ danh sách BOSS (${checkedCount}/${totalCount} đã check) của "${currentRoomName}" không?`)) {
+      return;
+    }
+    executeUncheckAll();
+  }
+
+  function closeUncheckAllModal() {
+    const modal = document.getElementById('uncheck-all-modal');
+    if (modal) modal.classList.remove('open');
+  }
+
+  function confirmUncheckAll() {
+    closeUncheckAllModal();
+    executeUncheckAll();
+  }
+
   function uncheckAll() {
+    promptUncheckAll();
+  }
+
+  function executeUncheckAll() {
     const activeList = getActiveList();
     if (activeList.length === 0) return;
 
@@ -2586,8 +2629,13 @@
     }
 
     on('btn-check-all', 'click', checkAll);
-    on('btn-uncheck-all', 'click', uncheckAll);
+    on('btn-uncheck-all', 'click', promptUncheckAll);
     on('btn-copy-uncheck-tags', 'click', copyUncheckedTags);
+
+    // Modal Xác nhận Bỏ Check toàn bộ
+    on('btn-close-uncheck-all-modal', 'click', closeUncheckAllModal);
+    on('btn-cancel-uncheck-all', 'click', closeUncheckAllModal);
+    on('btn-confirm-uncheck-all', 'click', confirmUncheckAll);
 
     // Nút phân quyền trên Header
     on('btn-role-badge', 'click', handleRoleBadgeClick);
@@ -2765,6 +2813,7 @@
     const closeAllModals = () => {
       closeModal();
       closeDeleteModal();
+      closeUncheckAllModal();
       closeSheetModal();
       closeFirebaseModal();
       closeAdminLoginModal();

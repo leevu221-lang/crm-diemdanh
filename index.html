@@ -40,7 +40,7 @@
     } catch (e) {}
   </script>
 
-  <link rel="stylesheet" href="style.css?v=20261203_clone_v5">
+  <link rel="stylesheet" href="style.css?v=20261207_confirm_uncheck_v1">
 </head>
 <body>
   <!-- ====================================================================== -->
@@ -707,6 +707,25 @@
     </div>
   </div>
 
+  <!-- MODAL XÁC NHẬN BỎ CHECK TOÀN BỘ -->
+  <div class="modal-backdrop" id="uncheck-all-modal" role="dialog" aria-modal="true" aria-labelledby="uncheck-all-modal-title">
+    <div class="modal-dialog modal-dialog-sm">
+      <div class="modal-header">
+        <h3 class="modal-title text-danger" id="uncheck-all-modal-title">Xác Nhận Bỏ Check</h3>
+        <button type="button" class="modal-close" id="btn-close-uncheck-all-modal" aria-label="Đóng">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">Bạn có chắc chắn muốn bỏ check toàn bộ danh sách BOSS không?</p>
+        <p class="delete-store-highlight" id="uncheck-all-summary">...</p>
+        <p class="text-muted small">Thao tác này sẽ đặt lại toàn bộ trạng thái về "Chưa Check", xoá giờ check và đồng bộ ngay tới tất cả thiết bị.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="btn-cancel-uncheck-all">Huỷ</button>
+        <button type="button" class="btn btn-danger" id="btn-confirm-uncheck-all">Xác Nhận Bỏ Check</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL CẤU HÌNH GOOGLE SHEETS -->
   <div class="modal-backdrop" id="sheet-modal">
     <div class="modal-dialog">
@@ -958,8 +977,8 @@
   <!-- Firebase Cloud Firestore SDK (Realtime Cloud Database) -->
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
-  <script src="firebase-config.js?v=20261203_clone_v5"></script>
-  <script src="sheet-config.js?v=20261203_clone_v5"></script>
-  <script src="app.js?v=20261203_clone_v5"></script>
+  <script src="firebase-config.js?v=20261207_confirm_uncheck_v1"></script>
+  <script src="sheet-config.js?v=20261207_confirm_uncheck_v1"></script>
+  <script src="app.js?v=20261207_confirm_uncheck_v1"></script>
 </body>
 </html>
