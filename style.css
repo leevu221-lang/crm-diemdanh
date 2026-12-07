@@ -1504,6 +1504,19 @@ textarea.form-control {
   margin: 12px 0;
 }
 
+.confirm-primary-highlight {
+  background-color: var(--brand-blue-tint);
+  border: 1px solid var(--brand-blue-active);
+  border-left: 4px solid var(--brand-blue);
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 12px 0;
+}
+
+.text-primary-brand { color: var(--brand-blue); }
+
 .modal-footer {
   display: flex;
   align-items: center;

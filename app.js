@@ -1804,7 +1804,50 @@
     queueBossUpdate(item.name, item.isChecked, item.checkTime);
   }
 
+  function promptCheckAll() {
+    const activeList = getActiveList();
+    if (activeList.length === 0) {
+      showToast('Danh sách BOSS hiện đang trống!', 'info');
+      return;
+    }
+
+    const uncheckedCount = activeList.filter(item => !item.isChecked).length;
+    const totalCount = activeList.length;
+    const modal = document.getElementById('check-all-modal');
+
+    if (modal) {
+      const summaryEl = document.getElementById('check-all-summary');
+      if (summaryEl) {
+        summaryEl.textContent = `${currentRoomName} • ${uncheckedCount}/${totalCount} BOSS đang Chưa Check`;
+      }
+      modal.classList.add('open');
+      const cancelBtn = document.getElementById('btn-cancel-check-all');
+      if (cancelBtn) cancelBtn.focus();
+      return;
+    }
+
+    // Dự phòng nếu DOM modal không có sẵn
+    if (!confirm(`Bạn có chắc chắn muốn CHECK TẤT CẢ danh sách BOSS (${uncheckedCount}/${totalCount} chưa check) của "${currentRoomName}" không?`)) {
+      return;
+    }
+    executeCheckAll();
+  }
+
+  function closeCheckAllModal() {
+    const modal = document.getElementById('check-all-modal');
+    if (modal) modal.classList.remove('open');
+  }
+
+  function confirmCheckAll() {
+    closeCheckAllModal();
+    executeCheckAll();
+  }
+
   function checkAll() {
+    promptCheckAll();
+  }
+
+  function executeCheckAll() {
     const activeList = getActiveList();
     if (activeList.length === 0) return;
 
@@ -2628,9 +2671,14 @@
       });
     }
 
-    on('btn-check-all', 'click', checkAll);
+    on('btn-check-all', 'click', promptCheckAll);
     on('btn-uncheck-all', 'click', promptUncheckAll);
     on('btn-copy-uncheck-tags', 'click', copyUncheckedTags);
+
+    // Modal Xác nhận Check Tất Cả
+    on('btn-close-check-all-modal', 'click', closeCheckAllModal);
+    on('btn-cancel-check-all', 'click', closeCheckAllModal);
+    on('btn-confirm-check-all', 'click', confirmCheckAll);
 
     // Modal Xác nhận Bỏ Check toàn bộ
     on('btn-close-uncheck-all-modal', 'click', closeUncheckAllModal);
@@ -2813,6 +2861,7 @@
     const closeAllModals = () => {
       closeModal();
       closeDeleteModal();
+      closeCheckAllModal();
       closeUncheckAllModal();
       closeSheetModal();
       closeFirebaseModal();
