@@ -892,22 +892,34 @@
     return m ? parseInt(m[1], 10) : null;
   }
 
+  function getAppBaseUrl() {
+    const hasValidOrigin = Boolean(window.location.origin && window.location.origin !== 'null');
+    if (!hasValidOrigin) {
+      return 'https://leevu221-lang.github.io/crm-diemdanh/';
+    }
+    const origin = window.location.origin;
+    let pathname = String(window.location.pathname || '/');
+    if (/^\/crm-diemdanh\d+(?:\/|$)/i.test(pathname)) {
+      pathname = '/crm-diemdanh/';
+    } else {
+      pathname = pathname.replace(/\/index\.html$/i, '/');
+      if (!pathname.endsWith('/')) {
+        pathname += '/';
+      }
+    }
+    return `${origin}${pathname}`;
+  }
+
   function getCopyPublicUrl(copyNum) {
-    const origin = (window.location.origin && window.location.origin !== 'null')
-      ? window.location.origin
-      : 'https://leevu221-lang.github.io';
-    return `${origin}/crm-diemdanh${copyNum}/`;
+    return `${getAppBaseUrl()}?room=${encodeURIComponent(`crm-diemdanh${copyNum}`)}`;
   }
 
   function getShareUrlForRoom(roomId) {
-    const origin = (window.location.origin && window.location.origin !== 'null')
-      ? window.location.origin
-      : 'https://leevu221-lang.github.io';
     const copyNum = parseCopyNumber(roomId);
     if (copyNum && copyNum >= 2) {
-      return `${origin}/crm-diemdanh${copyNum}/`;
+      return getCopyPublicUrl(copyNum);
     }
-    const base = window.location.origin + window.location.pathname;
+    const base = getAppBaseUrl();
     if (!roomId || roomId === DEFAULT_ROOM_ID) {
       return base;
     }
