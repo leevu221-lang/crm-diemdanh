@@ -40,7 +40,7 @@
     } catch (e) {}
   </script>
 
-  <link rel="stylesheet" href="style.css?v=20261207_snapshot_v3">
+  <link rel="stylesheet" href="style.css?v=20261214_edit_title_v5">
 </head>
 <body>
   <!-- ====================================================================== -->
@@ -56,6 +56,12 @@
         </div>
         <div class="brand-text">
           <h1 class="brand-title">Bảng Điểm Danh BOSS</h1>
+          <button type="button" class="btn-edit-title-header admin-only" id="btn-header-edit-title" style="display: none;" title="Admin: Sửa tiêu đề trang" aria-label="Sửa tiêu đề trang">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 20h9"></path>
+              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+            </svg>
+          </button>
           <span class="brand-board-pill" id="header-board-pill" style="display: none;"></span>
         </div>
       </div>
@@ -364,6 +370,22 @@
         <div class="settings-group admin-only" style="display: none;">
           <div class="settings-group-title">Quản lý</div>
           <div class="settings-card">
+            <button type="button" class="settings-row" id="btn-settings-edit-title">
+              <div class="settings-row-icon blue">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 20h9"></path>
+                  <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                </svg>
+              </div>
+              <div class="settings-row-content">
+                <div class="settings-row-title">Sửa tiêu đề trang</div>
+                <div class="settings-row-desc" id="settings-current-title-desc">Hiện tại: Bảng Điểm Danh BOSS</div>
+              </div>
+              <svg class="settings-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </button>
+
             <button type="button" class="settings-row" id="btn-settings-add-boss">
               <div class="settings-row-icon blue">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -965,6 +987,33 @@
     </div>
   </div>
 
+  <!-- MODAL SỬA TIÊU ĐỀ TRANG (CHỈ ADMIN - ĐỒNG BỘ FIREBASE THEO TỪNG BẢNG) -->
+  <div class="modal-backdrop" id="edit-title-modal">
+    <div class="modal-dialog modal-dialog-sm">
+      <div class="modal-header">
+        <h3 class="modal-title">Sửa Tiêu Đề Trang</h3>
+        <button type="button" class="modal-close" id="btn-close-edit-title" aria-label="Đóng">&times;</button>
+      </div>
+      <form id="edit-title-form" class="modal-form">
+        <div class="modal-body">
+          <p class="text-muted small mb-3">Thay đổi tiêu đề hiển thị cho <strong id="edit-title-board-name">Bảng Chính (Mặc định)</strong>. Tiêu đề mới sẽ tự động đồng bộ tức thì cho mọi thiết bị và áp dụng cả khi chụp ảnh báo cáo.</p>
+          <div class="form-group">
+            <label for="edit-title-input">Tiêu đề mới <span class="required">*</span></label>
+            <input type="text" id="edit-title-input" class="form-control" maxlength="80" placeholder="Ví dụ: Bảng Điểm Danh BOSS, Điểm Danh Ca Tối..." required autocomplete="off">
+            <small class="form-hint">Tối đa 80 ký tự. Có thể bấm "Mặc Định" để khôi phục tên gốc.</small>
+          </div>
+        </div>
+        <div class="modal-footer modal-footer-between">
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-reset-default-title" title="Điền lại tiêu đề mặc định">Mặc Định</button>
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-secondary" id="btn-cancel-edit-title">Huỷ Bỏ</button>
+            <button type="submit" class="btn btn-primary" id="btn-submit-edit-title">Lưu Tiêu Đề</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- MODAL CHIA SẺ BẢNG ĐIỂM DANH -->
   <div class="modal-backdrop" id="share-board-modal">
     <div class="modal-dialog modal-dialog-sm">
@@ -1032,6 +1081,6 @@
   <script src="firebase-config.js?v=20261207_snapshot_v3"></script>
   <script src="sheet-config.js?v=20261207_snapshot_v3"></script>
   <script src="snapshot.js?v=20261207_snapshot_v3"></script>
-  <script src="app.js?v=20261214_copy_fix_v4"></script>
+  <script src="app.js?v=20261214_edit_title_v5"></script>
 </body>
 </html>

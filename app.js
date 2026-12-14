@@ -86,11 +86,13 @@
     BOSS: 'ATTENDANCE_BOSS_DS_SIEUTHI_V3',
     ROLE: 'crm_user_role',
     CURRENT_ROOM: 'crm_current_room',
-    ROOMS_REGISTRY: 'crm_rooms_registry'
+    ROOMS_REGISTRY: 'crm_rooms_registry',
+    TITLE: 'crm_custom_title'
   };
 
   const DEFAULT_ROOM_ID = 'default';
   const DEFAULT_ROOM_NAME = 'Bảng Chính (Mặc định)';
+  const DEFAULT_APP_TITLE = 'Bảng Điểm Danh BOSS';
 
   // Crisp inline SVG icons (Match Design Reference 01)
   const SVG_ICONS = {
@@ -135,6 +137,7 @@
 
   let currentRoomId = DEFAULT_ROOM_ID;
   let currentRoomName = DEFAULT_ROOM_NAME;
+  let currentCustomTitle = '';
   let roomsList = [
     { id: DEFAULT_ROOM_ID, name: DEFAULT_ROOM_NAME, createdAt: 0 }
   ];
@@ -302,11 +305,13 @@
       }
 
       const docData = docSnapshot.data();
+      applyIncomingCustomTitle(docData);
       const incomingList = parseDocBossList(docData);
+      const hasBossListField = typeof docData.bossListJson === 'string' || Array.isArray(docData.bossList);
 
       if (incomingList && incomingList.length > 0) {
         mergeIncomingFirebaseData(incomingList, docData.updatedBy);
-      } else if (Array.isArray(incomingList) && incomingList.length === 0) {
+      } else if (hasBossListField && Array.isArray(incomingList) && incomingList.length === 0) {
         state.bossList = [];
         saveLocalFallback();
         renderTabs();
@@ -337,8 +342,10 @@
       updateConnectionUI('online');
       if (snap && snap.exists) {
         const docData = snap.data();
+        applyIncomingCustomTitle(docData);
         const incomingList = parseDocBossList(docData);
-        if (Array.isArray(incomingList)) {
+        const hasBossListField = typeof docData.bossListJson === 'string' || Array.isArray(docData.bossList);
+        if (hasBossListField && Array.isArray(incomingList)) {
           mergeIncomingFirebaseData(incomingList, docData.updatedBy);
         }
       }
@@ -750,13 +757,65 @@
     updateHeaderTitle();
   }
 
+  function getEffectiveTitle() {
+    const trimmed = String(currentCustomTitle || '').trim();
+    return trimmed || DEFAULT_APP_TITLE;
+  }
+
+  function getTitleStorageKey() {
+    return (currentRoomId === DEFAULT_ROOM_ID)
+      ? STORAGE_KEYS.TITLE
+      : `${STORAGE_KEYS.TITLE}_${currentRoomId}`;
+  }
+
+  function loadLocalCustomTitle() {
+    try {
+      const saved = localStorage.getItem(getTitleStorageKey());
+      currentCustomTitle = saved ? String(saved).trim() : '';
+    } catch (e) {
+      currentCustomTitle = '';
+    }
+    updateHeaderTitle();
+  }
+
+  function saveLocalCustomTitle(titleVal) {
+    try {
+      const key = getTitleStorageKey();
+      const clean = String(titleVal || '').trim();
+      if (clean) {
+        localStorage.setItem(key, clean);
+      } else {
+        localStorage.removeItem(key);
+      }
+    } catch (e) {}
+  }
+
+  function applyIncomingCustomTitle(docData) {
+    if (!docData || typeof docData !== 'object') return;
+    if (Object.prototype.hasOwnProperty.call(docData, 'customTitle')) {
+      const incoming = String(docData.customTitle || '').trim();
+      const normalized = (incoming === DEFAULT_APP_TITLE) ? '' : incoming;
+      if (normalized !== currentCustomTitle) {
+        currentCustomTitle = normalized;
+        saveLocalCustomTitle(currentCustomTitle);
+        updateHeaderTitle();
+      }
+    } else if (currentCustomTitle) {
+      currentCustomTitle = '';
+      saveLocalCustomTitle('');
+      updateHeaderTitle();
+    }
+  }
+
   function updateHeaderTitle() {
     const titleEl = document.querySelector('.brand-title');
     const boardPill = document.getElementById('header-board-pill');
     const shareDesc = document.getElementById('settings-share-board-desc');
+    const titleDesc = document.getElementById('settings-current-title-desc');
+    const effectiveTitle = getEffectiveTitle();
 
     if (titleEl) {
-      titleEl.textContent = 'Bảng Điểm Danh BOSS';
+      titleEl.textContent = effectiveTitle;
     }
     if (boardPill) {
       if (currentRoomId && currentRoomId !== DEFAULT_ROOM_ID) {
@@ -770,9 +829,109 @@
     if (shareDesc) {
       shareDesc.textContent = `Sao chép đường dẫn truy cập: ${currentRoomName}`;
     }
+    if (titleDesc) {
+      titleDesc.textContent = `Hiện tại: ${effectiveTitle}`;
+    }
     document.title = (currentRoomId && currentRoomId !== DEFAULT_ROOM_ID)
-      ? `Bảng Điểm Danh BOSS - ${currentRoomName}`
-      : 'Bảng Điểm Danh BOSS';
+      ? `${effectiveTitle} - ${currentRoomName}`
+      : effectiveTitle;
+  }
+
+  function openEditTitleModal() {
+    if (state.userRole !== 'admin') {
+      showToast('Chỉ tài khoản Admin mới có quyền sửa tiêu đề!', 'warning');
+      openAdminLoginModal();
+      return;
+    }
+    const boardNameEl = document.getElementById('edit-title-board-name');
+    const inp = document.getElementById('edit-title-input');
+    if (boardNameEl) boardNameEl.textContent = currentRoomName;
+    if (inp) inp.value = getEffectiveTitle();
+
+    const modal = document.getElementById('edit-title-modal');
+    if (modal) modal.classList.add('open');
+    if (inp) {
+      setTimeout(() => {
+        inp.focus();
+        inp.select();
+      }, 120);
+    }
+  }
+
+  function closeEditTitleModal() {
+    const modal = document.getElementById('edit-title-modal');
+    if (modal) modal.classList.remove('open');
+  }
+
+  function handleResetDefaultTitle() {
+    const inp = document.getElementById('edit-title-input');
+    if (inp) {
+      inp.value = DEFAULT_APP_TITLE;
+      inp.focus();
+      inp.select();
+    }
+  }
+
+  async function handleEditTitleSubmit(e) {
+    e.preventDefault();
+    if (state.userRole !== 'admin') {
+      showToast('Chỉ tài khoản Admin mới có quyền sửa tiêu đề!', 'error');
+      openAdminLoginModal();
+      return;
+    }
+
+    const inp = document.getElementById('edit-title-input');
+    const submitBtn = document.getElementById('btn-submit-edit-title');
+    const rawTitle = (inp ? inp.value : '').trim();
+
+    if (!rawTitle) {
+      showToast('Vui lòng nhập tiêu đề!', 'warning');
+      if (inp) inp.focus();
+      return;
+    }
+
+    const normalized = (rawTitle === DEFAULT_APP_TITLE) ? '' : rawTitle.slice(0, 80);
+    const effectiveTitle = normalized || DEFAULT_APP_TITLE;
+
+    currentCustomTitle = normalized;
+    saveLocalCustomTitle(currentCustomTitle);
+    updateHeaderTitle();
+
+    broadcastRealtimeSignal({
+      type: 'UPDATE_TITLE',
+      customTitle: currentCustomTitle
+    });
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Đang lưu...';
+    }
+
+    try {
+      if (firebaseDb) {
+        const ref = bossDocRef();
+        if (ref) {
+          await ref.set({
+            roomId: currentRoomId,
+            roomName: currentRoomName,
+            customTitle: currentCustomTitle,
+            updatedAt: Date.now(),
+            updatedBy: CLIENT_ID
+          }, { merge: true });
+        }
+      }
+      closeEditTitleModal();
+      showToast(`Đã cập nhật tiêu đề: "${effectiveTitle}"`, 'success');
+    } catch (err) {
+      console.warn('⚠️ Lỗi lưu tiêu đề lên Firebase:', err);
+      closeEditTitleModal();
+      showToast('Đã cập nhật trên máy này nhưng chưa đồng bộ được Firebase: ' + err.message, 'warning');
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Lưu Tiêu Đề';
+      }
+    }
   }
 
   function handleRoleBadgeClick() {
@@ -1126,6 +1285,7 @@
       window.history.pushState({ room: currentRoomId }, '', newUrl);
     }
 
+    loadLocalCustomTitle();
     updateBoardSelectDropdown();
     updateHeaderTitle();
 
@@ -1619,6 +1779,7 @@
     document.body.classList.toggle('is-shared-room', isDirectSharedRoom);
     setupClock();
     currentRoomId = getRoomIdFromUrl();
+    loadLocalCustomTitle();
     initRole();
     initRealtimeChannel();
     initFirebase();
@@ -1723,6 +1884,15 @@
           hasChanges = true;
         }
       });
+    } else if (payload.type === 'UPDATE_TITLE') {
+      const incoming = String(payload.customTitle || '').trim();
+      const normalized = (incoming === DEFAULT_APP_TITLE) ? '' : incoming;
+      if (normalized !== currentCustomTitle) {
+        currentCustomTitle = normalized;
+        saveLocalCustomTitle(currentCustomTitle);
+        updateHeaderTitle();
+      }
+      return;
     }
 
     if (hasChanges) {
@@ -1992,14 +2162,15 @@
       return;
     }
 
+    const activeTitle = getEffectiveTitle();
     window.AttendanceSnapshot.captureAndPreview({
       items: filtered,
-      title: 'BẢNG ĐIỂM DANH BOSS',
+      title: activeTitle.toUpperCase(),
       subtitle: currentRoomName || DEFAULT_ROOM_NAME,
       nameColumnLabel: 'BOSS',
       filterKeyword: rawKeyword,
       roomSlug: currentRoomId || 'bang-chinh',
-      footerLabel: 'Hệ thống Điểm Danh BOSS · Đồng bộ thời gian thực',
+      footerLabel: `${activeTitle} · Đồng bộ thời gian thực`,
       formatTime: formatDisplayCheckTime
     }, showToast);
   }
@@ -2638,7 +2809,7 @@
     const today = new Date().toISOString().split('T')[0];
 
     const rows = [
-      [`BÁO CÁO ĐIỂM DANH BOSS (FIREBASE CLOUD)`],
+      [`${getEffectiveTitle().toUpperCase()} (FIREBASE CLOUD)`],
       [`Ngày điểm danh: ${today}`],
       [],
       ['STT', 'BOSS', 'TRẠNG THÁI', 'THỜI GIAN CHECK', 'TAG CÚ PHÁP']
@@ -2754,6 +2925,12 @@
     // Các nút trên Trang Cài Đặt
     on('btn-settings-admin-login', 'click', openAdminLoginModal);
     on('btn-settings-logout', 'click', handleAdminLogout);
+    on('btn-settings-edit-title', 'click', openEditTitleModal);
+    on('btn-header-edit-title', 'click', openEditTitleModal);
+    on('btn-close-edit-title', 'click', closeEditTitleModal);
+    on('btn-cancel-edit-title', 'click', closeEditTitleModal);
+    on('btn-reset-default-title', 'click', handleResetDefaultTitle);
+    on('edit-title-form', 'submit', handleEditTitleSubmit);
     on('btn-settings-add-boss', 'click', openAddModal);
     on('btn-settings-clear-boss', 'click', clearAllBossList);
     on('btn-settings-create-board', 'click', openCreateBoardModal);
@@ -2929,6 +3106,7 @@
       closeBackupModal();
       closeCreateBoardModal();
       closeCloneSiteModal();
+      closeEditTitleModal();
       closeShareBoardModal();
     };
 
